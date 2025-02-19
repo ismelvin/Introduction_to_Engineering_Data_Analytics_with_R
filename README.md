@@ -1,6 +1,62 @@
 # Case Study
 
+## Instalations und andere nützliche Links
+- R: https://cran.r-project.org/
+- RStudio: https://posit.co/download/rstudio-desktop/
+- Tidy-Verse Styleguide: http://style.tidyverse.org/
+- Tidy-verse kann mit folgendem Befehl in der R Konsole insterliert werden: ``install.packages("tidyverse")``
+- RStudio Cheat Sheet: https://rstudio.com/resources/cheatsheets/
+- RMarkdown Cheat Sheet: https://bookdown.org/yihui/rmarkdown/
 
+## Daten
+### Einzelteile
+Wir haben 38 Datein, diese sind teilweise CSV teilweise TxT also bei der Verfwendung aufpassen.
+Darin befinden sich folgende Daten:
+- Element/Zeile in der Datei (String einer Zahl)
+- X1 (Int)
+- ID_T04 (String, z.B: "4-202-2023-18")
+- Herstellernummer (String einer Zahl)
+- Werksnummer (String einer Zahl)
+- Fehlerhaft (Int, 0(False) oder 1(True))
+- Fehlerhaft_Datum (Date "YYYY-MM-DD" oder NA)
+- Fehlerhaft_Fahrleistung (Int)
+- Produktionsdatum_Origin_01011970 (Int)
+- origin (Date "DD-MM-YYYY", ist glaube immer "01-01-1970")
+In den CSV-Datein werden ";" als Trennzeichen verwendet. In den TxT-Datein werden unterschiedliche Trennzeichen werwendet. Darauf muss bei der Verwendung geachtet werden.
+### Fahrzeug
+Es sind 10 Datein, davon sind 9 CSV-Datein und eine R History-Quelldatei. Bei den 9 CSV-Datein sind 4 Bestandteile, 4 Fahrzeuge und eine ist die Fehleranalyse von der Datei "Fahrzeuge_OEM1_Typ11".
+In den Bestandteildatein sind folgende Daten:
+- Element/Zeile in der Datei (String einer Zahl)
+- ID_Karosserie (String, z.B.: "K4-112-1121-4")
+- ID_Schaltung (String, z.B.: "K3SG1-105-1051-141")
+- ID_Sitze (String, z.B.: "K2ST1-109-1092-5")
+- ID_Motor (String, z.B.: "K1BE1-101-1011-12")
+- ID_Fahrzeug (String z.B.: "11-1-11-1")
+In den Fahrzeugdatein sind folgende Daten:
+- Element/Zeile in der Datei (String einer Zahl)
+- X1 (Int)
+- ID_Fahrzeug (String z.B.: "11-1-11-1")
+- Produktionsdatum (Date in der Form 2008-11-18)
+- Herstellernummer (String einer Zahl)
+- Werksnummer (Int)
+- Fehlerhaft (Int, 0(False) oder 1(True))
+- Fehlerhaft_Datum (Date der Form YYYY-MM-DD oder NA)
+- Fehlerhaft_Fahrleistung (Int)
+In der Fehleranalyse:
+- Element/Zeile in der Datei (String einer Zahl)
+- X (Int)
+- X1 (Int)
+- ID_Fahrzeug (String z.B.: "11-1-11-1")
+- Herstellungsnummer (Int)
+- Werksnummer (Int)
+- Fehlerhaft_Datum (Date der Form YYYY-MM-DD)
+- Fehlerhaft_Fahrleistung (float)
+- days (float)
+- fuel (float)
+- engine (String: "small", "medium" und "large")
+
+
+# Template für diejenigen die es Interessiert
 
 ## Getting started
 
