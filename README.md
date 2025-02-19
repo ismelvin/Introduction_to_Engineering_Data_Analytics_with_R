@@ -32,6 +32,7 @@ In den Bestandteildatein sind folgende Daten:
 - ID_Sitze (String, z.B.: "K2ST1-109-1092-5")
 - ID_Motor (String, z.B.: "K1BE1-101-1011-12")
 - ID_Fahrzeug (String z.B.: "11-1-11-1")
+
 In den Fahrzeugdatein sind folgende Daten:
 - Element/Zeile in der Datei (String einer Zahl)
 - X1 (Int)
@@ -42,6 +43,7 @@ In den Fahrzeugdatein sind folgende Daten:
 - Fehlerhaft (Int, 0(False) oder 1(True))
 - Fehlerhaft_Datum (Date der Form YYYY-MM-DD oder NA)
 - Fehlerhaft_Fahrleistung (Int)
+
 In der Fehleranalyse:
 - Element/Zeile in der Datei (String einer Zahl)
 - X (Int)
