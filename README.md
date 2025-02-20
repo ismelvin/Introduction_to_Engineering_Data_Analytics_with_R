@@ -8,9 +8,42 @@
 - RStudio Cheat Sheet: https://rstudio.com/resources/cheatsheets/
 - RMarkdown Cheat Sheet: https://bookdown.org/yihui/rmarkdown/
 
-## Daten
+## Basic Git-Convention Cheat Sheet
+
+Ich möchte den aktuellen Stand haben:
+
+`git pull`
+
+Ich möchte einen aktuellen Stand über meinen lokalen branch:
+
+`git status`
+
+Ich möchte etwas hochladen:
+
+`git add <file>` oder `git add *`(fügt alles hinzu, mit vorsicht zu genießen)
+
+`git commit -m "Kommentar"`
+
+`git pull`
+
+`git push`
+
+In dieser Reihenfolge, wäre optimal um Probleme zu vermeiden (Ausnahme: ihr könnt auch als erstes pullen). Alternativ könnt ihr auch ein eigenen Branch öffnen und dann im Browser im Gitlab mergen falls ihr euch damit wohler fühlt.
+
+Alle Git-Befehle
+
+`git` in die Konsole eingeben
+
+Lösung andere Probleme findet man hier:
+
+- Documentation: https://git-scm.com/doc
+
+- Lösungsansatz wenn man nichts anderes findet: https://ohshitgit.com/
+
+## Daten - Übersicht
+Überprüft vor verwendung ob der Datentyp korrekt ist, falls ein Fehler gemacht wurde.
 ### Einzelteile
-Wir haben 38 Datein, diese sind teilweise CSV teilweise TxT also bei der Verfwendung aufpassen.
+Wir haben 38 Datein, diese sind teilweise CSV teilweise txt also bei der Verfwendung aufpassen.
 Darin befinden sich folgende Daten:
 - Element/Zeile in der Datei (String einer Zahl)
 - X1 (Int)
@@ -57,8 +90,86 @@ In der Fehleranalyse:
 - fuel (float)
 - engine (String: "small", "medium" und "large")
 
+### Geodaten
+Es sind 4 CSV Datein und eine Excel-Datei. 
+In der Geodaten-CSV-Datei (Trennzeichen: ;) befinden sich folgende Daten:
+- Element/Zeile in der Datei (Int)
+- X (Int)
+- Postleitzahl (Int)
+- Gemeinde (String, all Caps)
+- Längengrad (float)
+- Breitengrad (float)
 
-# Template für diejenigen die es Interessiert
+In den restlichen drei CSV-Datein wird ebenfalls das Trennzeichen: ";". Teilweise mit leeren Spalten und Zeilen. Folgende Daten befinden sich nin den Datein:
+- PLZ (Int)
+- ORT (String, all Caps)
+- Werk (Int), in der OEM-Datei (String O und dann ein 2-stelliger Int)
+- Breitengrad (float)
+- Längengrad (float)
+
+In der Klimazonendatei befinden sich
+- Abkürzung
+- Klimatyp
+- Klimauntertyp
+
+der Klimazonen, sowie eine Erläuterung der Abkürzung.
+
+### Komponente
+In dem Ordner befinden sich 33 Datein darunter hauptsächlich CSV-Datei (mit Trennzeichen ";") und wenige txt-Datein. Dabei Teilen sich die Daten in Bestandteile von Komponenten auf und wofür die Komponente verwendet werden.
+Die Bestandteildatein beinhalten folgende Daten:
+- Element/Zeile in der Datei (String einer Zahl)
+- vier Spalten mit Bestandteil ID's (String wie "1-202-2021-339")
+- ID der Komponenten Instanz (String wie "K1BE2-101-1011-1")
+
+Die Komponentendatei beinhaltet folgende Daten:
+- Element/Zeile in der Datei (String einer Zahl)
+- X1 (Int)
+- ID_Motor (String wie "K1BE1-101-1011-7")
+- Herstellernummer (String einer Zahl)
+- Werksnummer (String einer Nummer)
+- Fehlerhaft (Int, 0(False) oder 1(True))
+- Fehlerhaft_Datum (Date, wie 2010-04-08 oder NA)
+- Fehlerhaft_Fahrleistung (Int)
+- Produktionsdatum_Origin_01011970 (Int)
+- origin (Date, wie "01-01-1970")
+
+oder (die .y Spalten beinahlten viele NA)
+- Element/Zeile in der Datei (String einer Zahl)
+- X1 (Int)
+- ID-Karrosserie.x (String wie "K4-112-1121-3")
+- Produktionsdatum.x (Date, YYYY-MM-DD)
+- Herstellernummer.x (String einer Zahl)
+- Werksnummer.x (Int)
+- Fehlerhaft.x (Int, 0(False) oder 1(True))
+- Fehlerhaft_Datum.x (Date, YYYY-MM-DD, meist NA)
+- Fehlerhaft_Fahrleistung.x (Int)
+- ID-Karrosserie.y (String wie "K4-112-1121-3")
+- Produktionsdatum.y (Date, YYYY-MM-DD)
+- Herstellernummer.y (String einer Zahl)
+- Werksnummer.y (Int)
+- Fehlerhaft.y (Int, 0(False) oder 1(True))
+- Fehlerhaft_Datum.y (Date, YYYY-MM-DD, meist NA)
+- Fehlerhaft_Fahrleistung.y (Int)
+
+### Logistikverzug
+Es sind eine CSV-Datein (hier war mal Komponente_K7 ich hab die in den Komponenten Ordner verschoben)
+- Element/Zeile in der Datei (String einer Zahl)
+- IDNummer (String, wie K7-114-1142-1)
+- Wareneingang (Date, DD.MM.YYYY)
+- Herstellernummer (Int)
+- Werksnummer (Int)
+- Fehlerhaft (Int, 0(False) oder 1(True))
+
+### Zulassung
+Eine Date mit der Zulassung aller Fahrzeuge die uns zu verfügung stehen.
+Inhalt:
+- Element/"ID" in der Datei (String einer Zahl)
+- IDNummer (String der Form "11-1-11-1")
+- Gemeinden (String)
+- Zulassung (Date, YYYY-MM-DD)
+
+
+# Automatisch erstellte Template für diejenigen die es Interessiert
 
 ## Getting started
 
