@@ -115,7 +115,7 @@ In der Klimazonendatei befinden sich
 der Klimazonen, sowie eine Erläuterung der Abkürzung.
 
 ### Komponente
-In dem Ordner befinden sich 33 Datein darunter hauptsächlich CSV-Datei (mit Trennzeichen ";") und wenige txt-Datein. Dabei Teilen sich die Daten in Bestandteile von Komponenten auf und wofür die Komponente verwendet werden.
+In dem Ordner befinden sich 32 Datein darunter hauptsächlich CSV-Datei (mit Trennzeichen ";") und wenige txt-Datein. Dabei Teilen sich die Daten in Bestandteile von Komponenten auf und wofür die Komponente verwendet werden.
 Die Bestandteildatein beinhalten folgende Daten:
 - Element/Zeile in der Datei (String einer Zahl)
 - vier Spalten mit Bestandteil ID's (String wie "1-202-2021-339")
@@ -152,7 +152,7 @@ oder (die .y Spalten beinahlten viele NA)
 - Fehlerhaft_Fahrleistung.y (Int)
 
 ### Logistikverzug
-Es sind eine CSV-Datein (hier war mal Komponente_K7 ich hab die in den Komponenten Ordner verschoben)
+Es sind zwei CSV-Datein 
 - Element/Zeile in der Datei (String einer Zahl)
 - IDNummer (String, wie K7-114-1142-1)
 - Wareneingang (Date, DD.MM.YYYY)
