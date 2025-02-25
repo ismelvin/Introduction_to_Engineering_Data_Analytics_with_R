@@ -16,16 +16,16 @@ removeDuplicates <- function(x){
   distinct(x)
 }
 
-# Ihr müsst diese gegebenfalls anpassen
-path1 <- 'C:/Users/jorda/Documents/IDA/case-study/Data/Fahrzeug/Fahrzeuge_OEM1_Typ11.csv'
-path2 <- "C:/Users/jorda/Documents/IDA/case-study/Data/Fahrzeug/Fahrzeuge_OEM1_Typ12.csv"
-path3 <- "C:/Users/jorda/Documents/IDA/case-study/Data/Fahrzeug/Fahrzeuge_OEM2_Typ21.csv"
-path4 <- "C:/Users/jorda/Documents/IDA/case-study/Data/Fahrzeug/Fahrzeuge_OEM2_Typ22.csv"
-path5 <- 'C:/Users/jorda/Documents/IDA/case-study/Data/Fahrzeug/Fahrzeuge_OEM1_Typ11_2015.csv'
-path6 <- "C:/Users/jorda/Documents/IDA/case-study/Data/Fahrzeug/Fahrzeuge_OEM1_Typ12_2015.csv"
-path7 <- 'C:/Users/jorda/Documents/IDA/case-study/Data/Fahrzeug/Fahrzeuge_OEM1_Typ21_2015.csv'
-path8 <- "C:/Users/jorda/Documents/IDA/case-study/Data/Fahrzeug/Fahrzeuge_OEM1_Typ22_2015.csv"
-path9 <- "C:/Users/jorda/Documents/IDA/case-study/Data/Fahrzeug/Fahrzeuge_2015.csv"
+# Relative Pfade, müssen geändert werden wenn die Datei, verschoben ist (muss aber noch gestestet werden)
+path1 <- '../Data/Fahrzeug/Fahrzeuge_OEM1_Typ11.csv'
+path2 <- "../Data/Fahrzeug/Fahrzeuge_OEM1_Typ12.csv"
+path3 <- "../Data/Fahrzeug/Fahrzeuge_OEM2_Typ21.csv"
+path4 <- "../Data/Fahrzeug/Fahrzeuge_OEM2_Typ22.csv"
+path5 <- '../Erstellte_Daten/Fahrzeug/Fahrzeuge_OEM1_Typ11_2015.csv'
+path6 <- "../Erstellte_Daten/Fahrzeug/Fahrzeuge_OEM1_Typ12_2015.csv"
+path7 <- '../Erstellte_Daten/Fahrzeug/Fahrzeuge_OEM1_Typ21_2015.csv'
+path8 <- "../Erstellte_Daten/Fahrzeug/Fahrzeuge_OEM1_Typ22_2015.csv"
+path9 <- "../Erstellte_Daten/Fahrzeug/Fahrzeuge_2015.csv"
 
 Fahrzeuge_Typ11 <- read_delim(path1, ",", col_names = TRUE)
 Fahrzeuge_Typ12 <- read_delim(path2, ";", col_names = TRUE)
