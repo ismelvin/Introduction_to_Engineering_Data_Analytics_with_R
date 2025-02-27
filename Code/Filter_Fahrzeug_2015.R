@@ -17,15 +17,15 @@ removeDuplicates <- function(x){
 }
 
 # Relative Pfade, müssen geändert werden wenn die Datei, verschoben ist (muss aber noch gestestet werden)
-path1 <- '../Data/Fahrzeug/Fahrzeuge_OEM1_Typ11.csv'
-path2 <- "../Data/Fahrzeug/Fahrzeuge_OEM1_Typ12.csv"
-path3 <- "../Data/Fahrzeug/Fahrzeuge_OEM2_Typ21.csv"
-path4 <- "../Data/Fahrzeug/Fahrzeuge_OEM2_Typ22.csv"
-path5 <- '../Erstellte_Daten/Fahrzeug/Fahrzeuge_OEM1_Typ11_2015.csv'
-path6 <- "../Erstellte_Daten/Fahrzeug/Fahrzeuge_OEM1_Typ12_2015.csv"
-path7 <- '../Erstellte_Daten/Fahrzeug/Fahrzeuge_OEM1_Typ21_2015.csv'
-path8 <- "../Erstellte_Daten/Fahrzeug/Fahrzeuge_OEM1_Typ22_2015.csv"
-path9 <- "../Erstellte_Daten/Fahrzeug/Fahrzeuge_2015.csv"
+path1 <- file.path(getwd(), "Data", "Fahrzeug", "Fahrzeuge_OEM1_Typ11.csv")
+path2 <- file.path(getwd(), "Data", "Fahrzeug", "Fahrzeuge_OEM1_Typ12.csv")
+path3 <- file.path(getwd(), "Data", "Fahrzeug", "Fahrzeuge_OEM2_Typ21.csv")
+path4 <- file.path(getwd(), "Data", "Fahrzeug", "Fahrzeuge_OEM2_Typ22.csv")
+path5 <- file.path(getwd(), "Erstellte_Daten", "Fahrzeuge", "Fahrzeuge_OEM1_Typ11_2015.csv")
+path6 <- file.path(getwd(), "Erstellte_Daten", "Fahrzeuge", "Fahrzeuge_OEM1_Typ12_2015.csv")
+path7 <- file.path(getwd(), "Erstellte_Daten", "Fahrzeuge", "Fahrzeuge_OEM2_Typ21_2015.csv")
+path8 <- file.path(getwd(), "Erstellte_Daten", "Fahrzeuge", "Fahrzeuge_OEM2_Typ22_2015.csv")
+path9 <- file.path(getwd(), "Erstellte_Daten", "Fahrzeuge", "Fahrzeuge_2015.csv")
 
 Fahrzeuge_Typ11 <- read_delim(path1, ",", col_names = TRUE)
 Fahrzeuge_Typ12 <- read_delim(path2, ";", col_names = TRUE)
