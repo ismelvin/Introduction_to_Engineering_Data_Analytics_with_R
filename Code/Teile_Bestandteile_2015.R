@@ -22,38 +22,58 @@ path16 <- file.path(getwd(), "Data", "Komponente", "Bestandteile_Komponente_K7.c
 
 Fahrzeuge_2015 <- read_delim(path0, ";", col_names = TRUE) 
 
-Bestanteile_K1BE1 <- read_delim(path1, ";", col_names = TRUE)
-Bestanteile_K1BE2 <- read_delim(path2, ";", col_names = TRUE)
-Bestanteile_K1DI1 <- read_delim(path3, ";", col_names = TRUE)
-Bestanteile_K1DI2 <- read_delim(path4, ";", col_names = TRUE)
-Bestanteile_K2LE1 <- read_delim(path5, ";", col_names = TRUE)
-Bestanteile_K2LE2 <- read_delim(path6, ";", col_names = TRUE)
-Bestanteile_K2ST1 <- read_delim(path7, ";", col_names = TRUE)
-Bestanteile_K2ST2 <- read_delim(path8, ";", col_names = TRUE)
-Bestanteile_K3AG1 <- read_delim(path9, ";", col_names = TRUE)
-Bestanteile_K3AG2 <- read_delim(path10, ";", col_names = TRUE)
-Bestanteile_K3SG1 <- read_delim(path11, ";", col_names = TRUE)
-Bestanteile_K3SG2 <- read_delim(path12, ";", col_names = TRUE)
-Bestanteile_K4 <- read_delim(path13, ";", col_names = TRUE)
-Bestanteile_K5 <- read_delim(path14, ";", col_names = TRUE)
-Bestanteile_K6 <- read_delim(path15, ";", col_names = TRUE)
-Bestanteile_K7 <- read_delim(path16, ";", col_names = TRUE)
+new_col_names <- c("X1", "T1", "T2", "T3", "T4", "ID_Bestandeil")
 
-Bestandteile <- union(Bestanteile_K1BE1, Bestanteile_K1BE2)
-Bestandteile <- union(Bestanteile, Bestanteile_K1DI1)
-Bestandteile <- union(Bestanteile, Bestanteile_K1DI2)
-Bestandteile <- union(Bestanteile, Bestanteile_K2LE1)
-Bestandteile <- union(Bestanteile, Bestanteile_K2LE2)
-Bestandteile <- union(Bestanteile, Bestanteile_K2ST1)
-Bestandteile <- union(Bestanteile, Bestanteile_K2ST2)
-Bestandteile <- union(Bestanteile, Bestanteile_K3AG1)
-Bestandteile <- union(Bestanteile, Bestanteile_K3AG2)
-Bestandteile <- union(Bestanteile, Bestanteile_K3SG1)
-Bestandteile <- union(Bestanteile, Bestanteile_K3SG2)
-Bestandteile <- union(Bestanteile, Bestanteile_K4)
-Bestandteile <- union(Bestanteile, Bestanteile_K5)
-Bestandteile <- union(Bestanteile, Bestanteile_K6)
-Bestandteile <- union(Bestanteile, Bestanteile_K7)
+Bestandeile_K1BE1 <- read_delim(path1, ";", col_names = TRUE)
+Bestandeile_K1BE2 <- read_delim(path2, ";", col_names = TRUE)
+Bestandeile_K1DI1 <- read_delim(path3, ";", col_names = TRUE)
+Bestandeile_K1DI2 <- read_delim(path4, ";", col_names = TRUE)
+Bestandeile_K2LE1 <- read_delim(path5, ";", col_names = TRUE)
+Bestandeile_K2LE2 <- read_delim(path6, ";", col_names = TRUE)
+Bestandeile_K2ST1 <- read_delim(path7, ";", col_names = TRUE)
+Bestandeile_K2ST2 <- read_delim(path8, ";", col_names = TRUE)
+Bestandeile_K3AG1 <- read_delim(path9, ";", col_names = TRUE)
+Bestandeile_K3AG2 <- read_delim(path10, ";", col_names = TRUE)
+Bestandeile_K3SG1 <- read_delim(path11, ";", col_names = TRUE)
+Bestandeile_K3SG2 <- read_delim(path12, ";", col_names = TRUE)
+Bestandeile_K4 <- read_delim(path13, ";", col_names = TRUE)
+Bestandeile_K5 <- read_delim(path14, ";", col_names = TRUE)
+Bestandeile_K6 <- read_delim(path15, ";", col_names = TRUE)
+Bestandeile_K7 <- read_delim(path16, ";", col_names = TRUE)
+
+colnames(Bestandeile_K1BE1) <- new_col_names
+colnames(Bestandeile_K1BE2) <- new_col_names
+colnames(Bestandeile_K1DI1) <- new_col_names
+colnames(Bestandeile_K1DI2) <- new_col_names
+colnames(Bestandeile_K2LE1) <- new_col_names
+colnames(Bestandeile_K2LE2) <- new_col_names
+colnames(Bestandeile_K2ST1) <- new_col_names
+colnames(Bestandeile_K2ST2) <- new_col_names
+colnames(Bestandeile_K3AG1) <- new_col_names
+colnames(Bestandeile_K3AG2) <- new_col_names
+colnames(Bestandeile_K3SG1) <- new_col_names
+colnames(Bestandeile_K3SG2) <- new_col_names
+colnames(Bestandeile_K4) <- new_col_names
+colnames(Bestandeile_K5) <- new_col_names
+colnames(Bestandeile_K6) <- new_col_names
+colnames(Bestandeile_K7) <- new_col_names
+
+
+Bestandteile <- union(Bestandeile_K1BE1, Bestandeile_K1BE2)
+Bestandteile <- union(Bestandteile, Bestandeile_K1DI1)
+Bestandteile <- union(Bestandteile, Bestandeile_K1DI2)
+Bestandteile <- union(Bestandteile, Bestandeile_K2LE1)
+Bestandteile <- union(Bestandteile, Bestandeile_K2LE2)
+Bestandteile <- union(Bestandteile, Bestandeile_K2ST1)
+Bestandteile <- union(Bestandteile, Bestandeile_K2ST2)
+Bestandteile <- union(Bestandteile, Bestandeile_K3AG1)
+Bestandteile <- union(Bestandteile, Bestandeile_K3AG2)
+Bestandteile <- union(Bestandteile, Bestandeile_K3SG1)
+Bestandteile <- union(Bestandteile, Bestandeile_K3SG2)
+Bestandteile <- union(Bestandteile, Bestandeile_K4)
+Bestandteile <- union(Bestandteile, Bestandeile_K5)
+Bestandteile <- union(Bestandteile, Bestandeile_K6)
+Bestandteile <- union(Bestandteile, Bestandeile_K7)
 
 
 
