@@ -59,6 +59,7 @@ colnames(Bestandeile_K6) <- new_col_names
 colnames(Bestandeile_K7) <- new_col_names
 
 
+
 Bestandteile <- union(Bestandeile_K1BE1, Bestandeile_K1BE2)
 Bestandteile <- union(Bestandteile, Bestandeile_K1DI1)
 Bestandteile <- union(Bestandteile, Bestandeile_K1DI2)
