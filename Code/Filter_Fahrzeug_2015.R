@@ -1,5 +1,4 @@
 library(readr)
-library(dplyr)
 library(lubridate)
 library(tidyverse)
 
@@ -13,6 +12,9 @@ createDate <- function(x){
 }
 
 removeDuplicates <- function(x){
+  x$Fehlerhaft <- NULL
+  x$Fehlerhaft_Datum <- NULL
+  x$Fehlerhaft_Fahrleistung <- NULL
   distinct(x)
 }
 
