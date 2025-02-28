@@ -24,4 +24,6 @@ Bestandteile <- union(Bestandteile, Bestandteile_Typ22)
 Fahrzeuge_2015_mit_Bestandteilen <- left_join(Fahrzeuge_2015, Bestandteile, by = "ID_Fahrzeug")
 Fahrzeuge_2015_mit_Bestandteilen$...1.y <- NULL
 Fahrzeuge_2015_mit_Bestandteilen$...1.x <- NULL
+Fahrzeuge_2015_mit_Bestandteilen$ID_Sitze <- NULL
+Fahrzeuge_2015_mit_Bestandteilen$ID_Karosserie <- NULL
 write_delim(Fahrzeuge_2015_mit_Bestandteilen, path6, delim = ";")
