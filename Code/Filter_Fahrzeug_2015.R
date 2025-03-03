@@ -1,6 +1,5 @@
 # Lädt Packete
 library(readr)
-library(lubridate)
 library(tidyverse)
 
 # Funktion welche das Produktionsdatum aus origin und Produktionsdatum_Origin_01011970 berechnet

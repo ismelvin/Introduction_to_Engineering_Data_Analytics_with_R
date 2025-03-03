@@ -1,6 +1,5 @@
 # Lädt Packete
 library(readr)
-library(lubridate)
 library(tidyverse)
 
 # Relative Pfade
