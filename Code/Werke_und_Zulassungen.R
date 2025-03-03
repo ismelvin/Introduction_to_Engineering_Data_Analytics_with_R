@@ -4,9 +4,12 @@ library(tidyverse)
 
 # Deklariere Pfade
 path0 <- file.path(getwd(), "Erstellte_Daten", "Fahrzeuge", "Fahrzeuge_2015_Whole.csv")
-path1 <- file.path(getwd(), "Data", "Zulassungen", "Zulassungen_alle_Fahrzeuge")
+path1 <- file.path(getwd(), "Data", "Zulassungen", "Zulassungen_alle_Fahrzeuge.csv")
 path2 <- file.path(getwd(), "Data", "Geodaten", "Geodaten_Gemeinden_v1.2_2017-08-22_TrR.csv")
 
+print(path1)
+
+path1 <- "C:/Users/jorda/Documents/IDA/case-study/Data/Zulassungen/Zulassungen_alle_Fahrzeuge.csv"
 path1 <- "C:/Users/jorda/Documents/IDA/case-study/Data/Zulassungen/Zulassungen_alle_Fahrzeuge.csv"
 
 # Lade Datensätze
