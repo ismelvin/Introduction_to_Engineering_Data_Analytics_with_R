@@ -15,7 +15,7 @@ path6 <- file.path(getwd(), "Erstellte_Daten", "Fahrzeuge", "Fahrzeuge_2015_Werk
 Fahrzeuge <- read_delim(path0, ";", col_names = TRUE)
 Zulassungen <- read_delim(path1, ";", col_names = TRUE)
 Gemeinden <- read_delim(path2, ";", col_names = TRUE)
-OEM_Werke <- read_delim(path3, ";", col_names = TRUE)
+OEM_Werke <- read_delim(path3, ";", col_names = TRUE,locale = locale(encoding = "ISO-8859-1"))
 Tier1_Werke <- read_delim(path4, ";", col_names = TRUE, locale = locale(encoding = "ISO-8859-1"))
 Tier2_Werke <- read_delim(path5, ";", col_names = TRUE, locale = locale(encoding = "ISO-8859-1"))
 
@@ -25,6 +25,13 @@ Tier1_Werke <- Tier1_Werke %>%
   filter(!if_all(everything(), is.na))
 Tier2_Werke <- Tier2_Werke %>%
   select(where(~ !all(is.na(.))))
+colnames(Tier1_Werke) <- gsub(" ", "", colnames(Tier1_Werke))
+colnames(Tier2_Werke) <- gsub(" ", "", colnames(Tier2_Werke))
+colnames(OEM_Werke) <- gsub(" ", "", colnames(OEM_Werke))
+OEM_Werke$Werk <- gsub("O", "", OEM_Werke$Werk)
+colnames(Tier1_Werke)[5] <- "Laengengrad"
+colnames(Tier2_Werke)[5] <- "Laengengrad"
+colnames(OEM_Werke)[5] <- "Laengengrad"
 
 # Zulassungsorte hinzufügen
 Fahrzeuge <- Fahrzeuge %>%
@@ -35,29 +42,68 @@ Fahrzeuge <- rename(Fahrzeuge, Zulassung = Gemeinden)
 
 # Deklariere Funktion
 
-get_Werk <- function(x, y) {
+get_Werk <- function(x, y, z) {
   # Erstelle die neuen Spaltennamen
   spalten <- c("Bauteil", "Hersteller", "Werk", "Serie")
   neue_spalten <- paste0(y, "_", spalten)
   
   # Wende separate an
   New_x <- x %>%
-    separate({{ y }}, sep = "-", into = neue_spalten) %>%
+    separate({{ y }}, sep = "-", into = neue_spalten, remove = z) %>%
     select(-all_of(neue_spalten[c(1, 2, 4)]))  # Entferne Bauteil, Hersteller & Serie
   New_x
 }
 
-Fahrzeuge <- get_Werk(Fahrzeuge, "ID_Schaltung")
-Fahrzeuge <- get_Werk(Fahrzeuge, "ID_Motor")
-Fahrzeuge <- get_Werk(Fahrzeuge, "T1_Motor")
-Fahrzeuge <- get_Werk(Fahrzeuge, "T2_Motor")
-Fahrzeuge <- get_Werk(Fahrzeuge, "T3_Motor")
-Fahrzeuge <- get_Werk(Fahrzeuge, "T4_Motor")
-Fahrzeuge <- get_Werk(Fahrzeuge, "T1_Schaltung")
-Fahrzeuge <- get_Werk(Fahrzeuge, "T2_Schaltung")
-Fahrzeuge <- get_Werk(Fahrzeuge, "T3_Schaltung")
+Fahrzeuge <- get_Werk(Fahrzeuge, "ID_Schaltung", TRUE)
+Fahrzeuge <- get_Werk(Fahrzeuge, "ID_Motor", TRUE)
+Fahrzeuge <- get_Werk(Fahrzeuge, "T1_Motor", TRUE)
+Fahrzeuge <- get_Werk(Fahrzeuge, "T2_Motor", TRUE)
+Fahrzeuge <- get_Werk(Fahrzeuge, "T3_Motor", TRUE)
+Fahrzeuge <- get_Werk(Fahrzeuge, "T4_Motor", TRUE)
+Fahrzeuge <- get_Werk(Fahrzeuge, "T1_Schaltung", TRUE)
+Fahrzeuge <- get_Werk(Fahrzeuge, "T2_Schaltung", TRUE)
+Fahrzeuge <- get_Werk(Fahrzeuge, "T3_Schaltung", TRUE)
+Fahrzeuge <- get_Werk(Fahrzeuge, "ID_Fahrzeug", FALSE)
+
+
+Werke <- union(Tier1_Werke, Tier2_Werke)
+Werke$Werk <- as.character(Werke$Werk)
+OEM_Werke$PLZ <- as.character(OEM_Werke$PLZ) 
+Werke <- union(Werke, OEM_Werke)
+
+Werke$ORT <- toupper(Werke$ORT)
+
+get_coords <- function(x, y, z){
+  # Spaltennamen erstellen
+  neue_spalten <- c("PLZ", paste0(z, "_ORT"), z , paste0(z, "_Breitengrad"), paste0(z, "_Laengengrad"))
+  colnames(y) <- neue_spalten
+  
+  New_x <- x %>%
+    left_join(y, by = z)
+  New_x$PLZ <- NULL
+  New_x
+}
+
+Fahrzeuge <- get_coords(Fahrzeuge, Werke, "ID_Fahrzeug_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, Werke, "ID_Schaltung_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, Werke, "ID_Motor_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, Werke, "T1_Motor_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, Werke, "T2_Motor_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, Werke, "T3_Motor_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, Werke, "T4_Motor_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, Werke, "T1_Schaltung_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, Werke, "T2_Schaltung_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, Werke, "T3_Schaltung_Werk")
+
+Fahrzeuge$ID_Fahrzeug_Werk <- NULL
+Fahrzeuge$ID_Schaltung_Werk <- NULL
+Fahrzeuge$ID_Motor_Werk <- NULL
+Fahrzeuge$T1_Motor_Werk <- NULL
+Fahrzeuge$T2_Motor_Werk <- NULL
+Fahrzeuge$T3_Motor_Werk <- NULL
+Fahrzeuge$T4_Motor_Werk <- NULL
+Fahrzeuge$T1_Schaltung_Werk <- NULL
+Fahrzeuge$T2_Schaltung_Werk <- NULL
+Fahrzeuge$T3_Schaltung_Werk <- NULL
 
 write_delim(Fahrzeuge, path6, delim = ";")
-
-
-
