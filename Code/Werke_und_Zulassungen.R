@@ -106,4 +106,10 @@ Fahrzeuge$T1_Schaltung_Werk <- NULL
 Fahrzeuge$T2_Schaltung_Werk <- NULL
 Fahrzeuge$T3_Schaltung_Werk <- NULL
 
+neue_spalten <- c("Typ", "Hersteller", "Werk_", "Serie")
+Fahrzeuge <- Fahrzeuge %>%
+  separate("ID_Fahrzeug", sep = "-", into = neue_spalten, remove = FALSE) %>%
+  select(-all_of(neue_spalten[c(2, 3, 4)]))
+  
+
 write_delim(Fahrzeuge, path6, delim = ";")
