@@ -8,6 +8,10 @@ for (pkg in required_packages) {
   }
   library(pkg, character.only = TRUE)
 }
+
+path0 <- file.path(getwd(), "Finaler_datensatz_Gruppe_14.csv")
+Fahrzeug_Daten <- read_delim(path0, ";", col_names = TRUE)
+
 # Shiny app
 ui <- fluidPage(
   titlePanel("OEM1 Logistik- und Materialflussanalyse"),
@@ -15,7 +19,7 @@ ui <- fluidPage(
   checkboxInput("select_all", "Alle auswählen", value = FALSE),
   checkboxGroupInput("typ", 
                      "Wähle Fahrzeugtypen", 
-                     choices = unique(Fahrzeug_daten$Typ),
+                     choices = unique(Fahrzeug_Daten$Typ),
                      selected = character(0)),
   # Eingabefeld für Fahrzeug-ID, wenn "Einzelnes Fahrzeug" ausgewählt ist
   conditionalPanel(
