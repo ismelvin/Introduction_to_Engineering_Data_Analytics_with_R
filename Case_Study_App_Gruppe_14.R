@@ -30,11 +30,13 @@ ui <- fluidPage(
       condition = "input.Einzelnes_Fahrzeug == true",
       textInput("id", "Fahrzeug-ID", value = "", width = NULL, placeholder = "Fahrzeug_ID z.B.: 21-2-21-1434"),
     ),
-    checkboxGroupInput("typ", 
+    conditionalPanel(
+      condition = "input.Einzelnes_Fahrzeug == false",
+      checkboxGroupInput("typ", 
                      "Wähle Fahrzeugtypen", 
                      choices = unique(Fahrzeug_Daten$Typ),
                      selected = character(0)),
-
+    ),
     #Auswahl des Materialstroms (längster, kürzester oder Median)
     checkboxGroupInput("stat", 
                      "Anzeige der statistischen Materialströme", 
