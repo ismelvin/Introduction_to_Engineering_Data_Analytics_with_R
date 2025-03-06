@@ -1,5 +1,5 @@
 # Liste der benötigten Pakete
-required_packages <- c("shiny", "leaflet")
+required_packages <- c("shiny", "leaflet", "readr")
 
 # Überprüfen und installieren (falls notwendig)
 for (pkg in required_packages) {
