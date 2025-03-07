@@ -9,6 +9,77 @@ output: html_document
 knitr::opts_chunk$set(echo = TRUE)
 ```
 
+## Erstellen des Datensatzes
+Bevor mit der Erstellung der Shiny App begonnen wurde, wurde zunächst die Datei `Finaler_Datensatz_Gruppe_14.csv` erstellt. Dieser Prozess wurde in vier Teilschritte unterteilt. Dabei handelt es sich um das **Filtern nach Fahrzeugen aus 2015**, dem **Zuordnen der Komponenten**, der **Zuordnung der Komponentenbestandteile** und abschließend dem **Zuordnen der Herstellungsorte**. In jedem dieser Schritte finden *Import*, *Tidy*, *Transformations* und auch simple *Visualize* Aktionen statt. Der Prozess wurde so aufgeteilt um den verbrauchten Arbeitsspeicher zu reduzieren und einen übersichtlichen Ablauf zu schaffen.
+
+Bevor allerdings mit den Schritten begonnen wird, wird das das `tidyverse` Paket geladen, welches Pakete mit Funktion für den gesamten Prozess beinhaltet.
+
+```{r warning = FALSE, message = FALSE}
+#Lade Pakete
+library(tidyverse)
+```
+### Filtern nach Fahrzeugen aus 2015
+Als erstes müssen die für diesen Schritt benötigten Daten importiert werden. Dafür werden zuerst die Pfade definiert:
+```{r warning=FALSE, message=FALSE}
+# Deklarierung der Pfade
+path_Typ11 <- file.path(getwd(), "Data", "Fahrzeug", "Fahrzeuge_OEM1_Typ11.csv")
+path_Typ12 <- file.path(getwd(), "Data", "Fahrzeug", "Fahrzeuge_OEM1_Typ12.csv")
+path_Typ21 <- file.path(getwd(), "Data", "Fahrzeug", "Fahrzeuge_OEM2_Typ21.csv")
+path_Typ22 <- file.path(getwd(), "Data", "Fahrzeug", "Fahrzeuge_OEM2_Typ22.csv")
+```
+Dabei handelt es sich um alle Dateien welche Fahrzeuge beinhalten.
+Die Funktion `file.path()` fügt die übergebene Strings zu einem einzigen String zusammen, wobei die einzelnen Strings durch `"/"` verbunden werden. Hier ein Beispiel anhand von `path_Typ11`:
+```{r echo=FALSE, warning=FALSE}
+print("C:/User/.../Case_Study_Gruppe_14/Data/Fahrzeug/Fahrzeuge_OEM1_Typ11.csv")
+```
+Den Begin `"C:/User/.../Case_Study_Gruppe_14"` des Pfades erhält die `file.path()` durch die Funktion `getwd()` (get working directory). Diese holt sich den Pfad zum Ordner in welchem sich diese Projekt befindet und kann daher von ausführendem Rechner zu einem anderen Variieren. Durch die kombinierte Verwendung von `file.path()` und `getwd()` lässt sich der Code auf jedem Rechner ausführen.
+
+Nachdem die Pfade deklariert wurden werden die vier Dateien geladen. Dies geschieht mit der `read_delim()` Funktion.
+```{r message=FALSE, warning=FALSE}
+# Speichert die Dateien jeweils in ein eigenes Dataframe und behält die Spaltennamen
+Fahrzeuge_Typ11 <- read_delim(path_Typ11, ",", col_names = TRUE)
+Fahrzeuge_Typ12 <- read_delim(path_Typ12, ";", col_names = TRUE)
+Fahrzeuge_Typ21 <- read_delim(path_Typ21, ",", col_names = TRUE)
+Fahrzeuge_Typ22 <- read_delim(path_Typ22, ";", col_names = TRUE)
+```
+Damit ist der Import beendet und es werden zunächst die Dataframes betrachtet:
+```{r warning=FALSE}
+str(Fahrzeuge_Typ11, give.attr = FALSE)
+str(Fahrzeuge_Typ12, give.attr = FALSE)
+str(Fahrzeuge_Typ21, give.attr = FALSE)
+str(Fahrzeuge_Typ22, give.attr = FALSE)
+```
+Bei genauer Betrachtung fallen zwei Informationen auf. Die Erste ist das in den Data Frames `Fahrzeuge_Typ21` und `Fahrzeuge_Typ22` das Produnktionsdatum nicht wie in den anderen beiden Data Frames in einer eizelnen Spalte vorliegt sondern in Form von der Anzahl an Tage nach einem Origin-Datum welches sich in der Spalte `Origin` befindet. Zum Filtern muss also zunächst das Produktionsdatum berechnet werden. Die zweite Information ist ist das Abgesehen vom `Produktionsdatum` zum Filtern und der `ID_Fahrzeug` alle anderen Spalten irrelevant sind und daher entfernt werden können. Spalten welche theoretisch relevante Inforamtionen beinhalten wie die Werksnummer lassen sich aus der Fahrzeug-ID ableiten und müssen daher nicht gespeichert werdenEs werden also nun zuerst alle überflüssigen Spalten entfernt und ggf. das Produktionsdatum erstellt. Dies geschieht mit diesen beiden Funktionen:
+```{r}
+  cleanDataFrames <- function(df){
+      # Setzt die jeweilge Spalte des übergebenen Dataframe auf NULL und löscht es damit effizient
+      df$...1 <- NULL
+      df$X1 <- NULL
+      df$Herstellernummer <- NULL
+      df$Werksnummer <- NULL
+      df$Fehlerhaft <- NULL
+      df$Fehlerhaft_Datum <- NULL
+      df$Fehlerhaft_Fahrleistung <- NULL
+  }
+
+calculateProductionDate <- function(df){
+    New_df <- df %>%
+      # Erstellt eine Neuespalte mit dem Produktionsdatum in Form "DD-MM-YYYY" indem
+      # die Anzahl der Tage auf das Origin-Datum addiert werden
+      mutate(Produktionsdatum = dmy(df$origin) + days(df$Produktionsdatum_Origin_01011970)) %>%
+        filter(year(Produktionsdatum) == 2015) %>%
+          relocate(Produktionsdatum, .before = Herstellernummer)
+    New_df$Produktionsdatum_Origin_01011970 <- NULL
+    New_df$origin <- NULL
+    New_df
+}
+```
+
+
+
+
+
+
 ## R Markdown
 
 This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
