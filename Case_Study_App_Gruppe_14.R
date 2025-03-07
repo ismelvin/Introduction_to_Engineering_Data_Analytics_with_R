@@ -28,7 +28,7 @@ ui <- fluidPage(
   sidebarLayout(
     sidebarPanel(
       # Eingabefeld für Fahrzeug-ID
-        textInput("id", "Fahrzeug-ID", value = "1", width = NULL, placeholder = NULL),
+        textInput("id", "Fahrzeug-ID", value = "", width = NULL, placeholder = "Fahrzeug-ID z.B.: 21-2-21-1434"),
       #Auswahl ob alle Fahrzeugtypen oder einzelne Fahrzeugtypen bei der Analyse berücksichtigt werden
       checkboxGroupInput("typ", 
                          "Wähle Fahrzeugtypen", 
