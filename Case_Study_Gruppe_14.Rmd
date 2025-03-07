@@ -18,6 +18,7 @@ Bevor allerdings mit den Schritten begonnen wird, wird das das `tidyverse` Paket
 #Lade Pakete
 library(tidyverse)
 ```
+
 ### Filtern nach Fahrzeugen aus 2015
 Als erstes müssen die für diesen Schritt benötigten Daten importiert werden. Dafür werden zuerst die Pfade definiert:
 ```{r warning=FALSE, message=FALSE}
@@ -50,9 +51,9 @@ str(Fahrzeuge_Typ21, give.attr = FALSE)
 str(Fahrzeuge_Typ22, give.attr = FALSE)
 ```
 Bei genauer Betrachtung fallen zwei Informationen auf. Die Erste ist das in den Data Frames `Fahrzeuge_Typ21` und `Fahrzeuge_Typ22` das Produnktionsdatum nicht wie in den anderen beiden Data Frames in einer eizelnen Spalte vorliegt sondern in Form von der Anzahl an Tage nach einem Origin-Datum welches sich in der Spalte `Origin` befindet. Zum Filtern muss also zunächst das Produktionsdatum berechnet werden. Die zweite Information ist ist das Abgesehen vom `Produktionsdatum` zum Filtern und der `ID_Fahrzeug` alle anderen Spalten irrelevant sind und daher entfernt werden können. Spalten welche theoretisch relevante Inforamtionen beinhalten wie die Werksnummer lassen sich aus der Fahrzeug-ID ableiten und müssen daher nicht gespeichert werdenEs werden also nun zuerst alle überflüssigen Spalten entfernt und ggf. das Produktionsdatum erstellt. Dies geschieht mit diesen beiden Funktionen:
-```{r}
+```{r warning=FALSE}
   cleanDataFrames <- function(df){
-      # Setzt die jeweilge Spalte des übergebenen Dataframe auf NULL und löscht es damit effizient
+      # Setzt die jeweilige Spalte des übergebenen Dataframe auf NULL und löscht es damit effizient
       df$...1 <- NULL
       df$X1 <- NULL
       df$Herstellernummer <- NULL
@@ -60,42 +61,106 @@ Bei genauer Betrachtung fallen zwei Informationen auf. Die Erste ist das in den 
       df$Fehlerhaft <- NULL
       df$Fehlerhaft_Datum <- NULL
       df$Fehlerhaft_Fahrleistung <- NULL
+      return(df)
   }
-
+```
+```{r warning=FALSE}
 calculateProductionDate <- function(df){
     New_df <- df %>%
-      # Erstellt eine Neuespalte mit dem Produktionsdatum in Form "DD-MM-YYYY" indem
-      # die Anzahl der Tage auf das Origin-Datum addiert werden
+      # Erstellt eine neue Spalte mit dem Produktionsdatum in Form "DD-MM-YYYY" indem
+      # die Anzahl der Tage auf das Origin-Datum addiert werden.
       mutate(Produktionsdatum = dmy(df$origin) + days(df$Produktionsdatum_Origin_01011970)) %>%
-        filter(year(Produktionsdatum) == 2015) %>%
-          relocate(Produktionsdatum, .before = Herstellernummer)
+        # Anschließend werden alle Fahrzeuge aussortiert welche nicht in 2015 hergestellt wurden.
+        filter(year(Produktionsdatum) == 2015)
     New_df$Produktionsdatum_Origin_01011970 <- NULL
     New_df$origin <- NULL
-    New_df
+    New_df$Produktionsdatum <- NULL
+    return(New_df)
 }
 ```
+Diese Funktionen werden nun auf die Dataframes angewendet:
+```{r, warning=FALSE}
+# Wendet cleanDataFrames() auf die vier Data Frames an
+Fahrzeuge_Typ11 <- cleanDataFrames(Fahrzeuge_Typ11)
+Fahrzeuge_Typ12 <- cleanDataFrames(Fahrzeuge_Typ12)
+Fahrzeuge_Typ21 <- cleanDataFrames(Fahrzeuge_Typ21)
+Fahrzeuge_Typ22 <- cleanDataFrames(Fahrzeuge_Typ22)
 
+# Filtert nach Fahrzeugen welche in 2015 hergestellt wurden
+Fahrzeuge_Typ11 <- Fahrzeuge_Typ11 %>%
+  filter(year(Produktionsdatum) == 2015)
+Fahrzeuge_Typ12 <- Fahrzeuge_Typ12 %>%
+  filter(year(Produktionsdatum) == 2015)
+Fahrzeuge_Typ21 <- calculateProductionDate(Fahrzeuge_Typ21)
+Fahrzeuge_Typ22 <- calculateProductionDate(Fahrzeuge_Typ22)
 
-
-
-
-
-## R Markdown
-
-This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
-
-When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
-
-```{r cars}
-summary(cars)
+# Entfernt die Spalte Produktionsdatum
+Fahrzeuge_Typ11$Produktionsdatum <- NULL
+Fahrzeuge_Typ12$Produktionsdatum <- NULL
 ```
-
-## Including Plots
-
-You can also embed plots, for example:
-
-```{r pressure, echo=FALSE}
-plot(pressure)
+Anschließend werden diese vier Datensätze zu einem zusammengefasst. Durch die Verwendung der `union()` Funktion werden auch Duplikate entfernt. DIe vier Data Frames werden danach entfernt um den Speicher wieder Freizugeben.
+```{r warning=FALSE}
+# Fügt die vier Data Frames zu einem zusammen
+Fahrzeuge <- union(Fahrzeuge_Typ11, Fahrzeuge_Typ12) 
+Fahrzeuge <- union(Fahrzeuge, Fahrzeuge_Typ21)
+Fahrzeuge <- union(Fahrzeuge, Fahrzeuge_Typ22)
 ```
+```{r warning=FALSE, include=FALSE}
+Fahrzeuge_Typ11 <- NULL
+Fahrzeuge_Typ12 <- NULL
+Fahrzeuge_Typ21 <- NULL
+Fahrzeuge_Typ22 <- NULL
+```
+Das Data Frame `Fahrzeuge` beinhaltet nun die Fahrzeug-ID von jedem Fahrzeug welches in 2015 hergestellt wurde.
 
-Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.
+### Zuordnen der Komponenten
+In diesem Schritt müssen erneut Dateien importiert werden. Dafür werden die Pfade nach denselben Prinzip wie im  ersten Schritt deklariert und anschließend die Dateien jeweil in ein eigenes Data Frame geladen.
+```{r, warning=FALSE, message=FALSE}
+# Deklarierung der Pfade
+path_Bestanteile_Typ11 <- file.path(getwd(), "Data", "Fahrzeug", "Bestandteile_Fahrzeuge_OEM1_Typ11.csv")
+path_Bestanteile_Typ12 <- file.path(getwd(), "Data", "Fahrzeug", "Bestandteile_Fahrzeuge_OEM1_Typ12.csv")
+path_Bestanteile_Typ21 <- file.path(getwd(), "Data", "Fahrzeug", "Bestandteile_Fahrzeuge_OEM2_Typ21.csv")
+path_Bestanteile_Typ22 <- file.path(getwd(), "Data", "Fahrzeug", "Bestandteile_Fahrzeuge_OEM2_Typ22.csv")
+
+# Speichert die Dateien jeweils in ein eigenes Dataframe und behält die Spaltennamen
+Fahrzeuge_Typ11_Bestandteile <- read_delim(path_Bestanteile_Typ11, ";", col_names = TRUE)
+Fahrzeuge_Typ12_Bestandteile <- read_delim(path_Bestanteile_Typ12, ";", col_names = TRUE)
+Fahrzeuge_Typ21_Bestandteile <- read_delim(path_Bestanteile_Typ21, ";", col_names = TRUE)
+Fahrzeuge_Typ22_Bestandteile <- read_delim(path_Bestanteile_Typ22, ";", col_names = TRUE)
+```
+Damit ist der Import beendet und es werden zunächst die Dataframes betrachtet:
+```{r warning=FALSE}
+str(Fahrzeuge_Typ11_Bestandteile, give.attr = FALSE)
+str(Fahrzeuge_Typ12_Bestandteile, give.attr = FALSE)
+str(Fahrzeuge_Typ21_Bestandteile, give.attr = FALSE)
+str(Fahrzeuge_Typ22_Bestandteile, give.attr = FALSE)
+
+# Ändert den ersten Spaltennamen X1 zu ...1 damit es für alle DF einheitlich ist
+Fahrzeuge_Typ22_Bestandteile <- rename(Fahrzeuge_Typ22_Bestandteile, ...1 = X1)
+```
+Nun werden alle unnötigen Spalten entfernt, dafür wird folgende Funktion deklariert:
+```{r warning=FALSE}
+removeCol <- function(df){
+  # Setze die jeweiligen Spalten auf NULL
+  df$...1 <- NULL
+  df$ID_Karosserie <- NULL
+  df$ID_Sitze <- NULL
+  return(df)
+}
+
+# Wende nun removeCol() auf die Data Frames an
+Fahrzeuge_Typ11_Bestandteile <- removeCol(Fahrzeuge_Typ11_Bestandteile)
+Fahrzeuge_Typ12_Bestandteile <- removeCol(Fahrzeuge_Typ12_Bestandteile)
+Fahrzeuge_Typ21_Bestandteile <- removeCol(Fahrzeuge_Typ21_Bestandteile)
+Fahrzeuge_Typ22_Bestandteile <- removeCol(Fahrzeuge_Typ22_Bestandteile)
+```
+Anschließend werden diese Data Frames zu einem zusammengefügt und die Daten per `left_join()` den Fahrzeugen aus dem Data Frame `Fahrzeuge`
+```{r}
+Bestandteile <- union(Fahrzeuge_Typ11_Bestandteile, Fahrzeuge_Typ12_Bestandteile) 
+Bestandteile <- union(Bestandteile, Fahrzeuge_Typ21_Bestandteile)
+Bestandteile <- union(Bestandteile, Fahrzeuge_Typ22_Bestandteile)
+
+# Ordne die Komponenten den Fahrzeugen zu
+Fahrzeuge <- left_join(Fahrzeuge, Bestandteile, by = "ID_Fahrzeug")
+```
+Das Data Frame `Fahrzeuge` beinhaltet nun die Fahrzeug-ID von jedem Fahrzeug welches in 2015 hergestellt wurde, sowie die dazugehörige Motor-ID und dazugehörige Schaltungs-ID.

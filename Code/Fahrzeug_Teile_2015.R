@@ -18,7 +18,7 @@ Bestandteile_Typ12 <- read_delim(path3, ";", col_names = TRUE)
 Bestandteile_Typ21 <- read_delim(path4, ";", col_names = TRUE)
 Bestandteile_Typ22 <- read_delim(path5, ";", col_names = TRUE)
 
-# Ändert den ersten Spaltennamen X1 zu ...1 damit es einheitlich ist
+# Ändert den ersten Spaltennamen X1 zu ...1 damit es für alle DF einheitlich ist
 Bestandteile_Typ22 <- rename(Bestandteile_Typ22, ...1 = X1)
 
 # Fügt alle Bestandteil Dataframes zu einem zusammen
