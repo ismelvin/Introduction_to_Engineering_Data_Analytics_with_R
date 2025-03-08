@@ -50,7 +50,7 @@ str(Fahrzeuge_Typ12, give.attr = FALSE)
 str(Fahrzeuge_Typ21, give.attr = FALSE)
 str(Fahrzeuge_Typ22, give.attr = FALSE)
 ```
-Bei genauer Betrachtung fallen zwei Informationen auf. Die Erste ist das in den Data Frames `Fahrzeuge_Typ21` und `Fahrzeuge_Typ22` das Produnktionsdatum nicht wie in den anderen beiden Data Frames in einer eizelnen Spalte vorliegt sondern in Form von der Anzahl an Tage nach einem Origin-Datum welches sich in der Spalte `Origin` befindet. Zum Filtern muss also zunächst das Produktionsdatum berechnet werden. Die zweite Information ist ist das Abgesehen vom `Produktionsdatum` zum Filtern und der `ID_Fahrzeug` alle anderen Spalten irrelevant sind und daher entfernt werden können. Spalten welche theoretisch relevante Inforamtionen beinhalten wie die Werksnummer lassen sich aus der Fahrzeug-ID ableiten und müssen daher nicht gespeichert werdenEs werden also nun zuerst alle überflüssigen Spalten entfernt und ggf. das Produktionsdatum erstellt. Dies geschieht mit diesen beiden Funktionen:
+Bei genauer Betrachtung fallen zwei Informationen auf. Die Erste ist das in den Dataframes `Fahrzeuge_Typ21` und `Fahrzeuge_Typ22` das Produnktionsdatum nicht wie in den anderen beiden Dataframes in einer eizelnen Spalte vorliegt sondern in Form von der Anzahl an Tage nach einem Origin-Datum welches sich in der Spalte `Origin` befindet. Zum Filtern muss also zunächst das Produktionsdatum berechnet werden. Die zweite Information ist ist das Abgesehen vom `Produktionsdatum` zum Filtern und der `ID_Fahrzeug` alle anderen Spalten irrelevant sind und daher entfernt werden können. Spalten welche theoretisch relevante Inforamtionen beinhalten wie die Werksnummer lassen sich aus der Fahrzeug-ID ableiten und müssen daher nicht gespeichert werdenEs werden also nun zuerst alle überflüssigen Spalten entfernt und ggf. das Produktionsdatum erstellt. Dies geschieht mit diesen beiden Funktionen:
 ```{r warning=FALSE}
   cleanDataFrames <- function(df){
       # Setzt die jeweilige Spalte des übergebenen Dataframe auf NULL und löscht es damit effizient
@@ -80,7 +80,7 @@ calculateProductionDate <- function(df){
 ```
 Diese Funktionen werden nun auf die Dataframes angewendet:
 ```{r, warning=FALSE}
-# Wendet cleanDataFrames() auf die vier Data Frames an
+# Wendet cleanDataFrames() auf die vier Dataframes an
 Fahrzeuge_Typ11 <- cleanDataFrames(Fahrzeuge_Typ11)
 Fahrzeuge_Typ12 <- cleanDataFrames(Fahrzeuge_Typ12)
 Fahrzeuge_Typ21 <- cleanDataFrames(Fahrzeuge_Typ21)
@@ -98,9 +98,9 @@ Fahrzeuge_Typ22 <- calculateProductionDate(Fahrzeuge_Typ22)
 Fahrzeuge_Typ11$Produktionsdatum <- NULL
 Fahrzeuge_Typ12$Produktionsdatum <- NULL
 ```
-Anschließend werden diese vier Datensätze zu einem zusammengefasst. Durch die Verwendung der `union()` Funktion werden auch Duplikate entfernt. DIe vier Data Frames werden danach entfernt um den Speicher wieder Freizugeben.
+Anschließend werden diese vier Datensätze zu einem zusammengefasst. Durch die Verwendung der `union()` Funktion werden auch Duplikate entfernt. DIe vier Dataframes werden danach entfernt um den Speicher wieder Freizugeben.
 ```{r warning=FALSE}
-# Fügt die vier Data Frames zu einem zusammen
+# Fügt die vier Dataframes zu einem zusammen
 Fahrzeuge <- union(Fahrzeuge_Typ11, Fahrzeuge_Typ12) 
 Fahrzeuge <- union(Fahrzeuge, Fahrzeuge_Typ21)
 Fahrzeuge <- union(Fahrzeuge, Fahrzeuge_Typ22)
@@ -111,10 +111,10 @@ Fahrzeuge_Typ12 <- NULL
 Fahrzeuge_Typ21 <- NULL
 Fahrzeuge_Typ22 <- NULL
 ```
-Das Data Frame `Fahrzeuge` beinhaltet nun die Fahrzeug-ID von jedem Fahrzeug welches in 2015 hergestellt wurde.
+Das Dataframe `Fahrzeuge` beinhaltet nun die Fahrzeug-ID von jedem Fahrzeug welches in 2015 hergestellt wurde.
 
 ### Zuordnen der Komponenten
-In diesem Schritt müssen erneut Dateien importiert werden. Dafür werden die Pfade nach denselben Prinzip wie im  ersten Schritt deklariert und anschließend die Dateien jeweil in ein eigenes Data Frame geladen.
+In diesem Schritt müssen erneut Dateien importiert werden. Dafür werden die Pfade nach denselben Prinzip wie im  ersten Schritt deklariert und anschließend die Dateien jeweil in ein eigenes Dataframe geladen.
 ```{r, warning=FALSE, message=FALSE}
 # Deklarierung der Pfade
 path_Bestanteile_Typ11 <- file.path(getwd(), "Data", "Fahrzeug", "Bestandteile_Fahrzeuge_OEM1_Typ11.csv")
@@ -148,19 +148,117 @@ removeCol <- function(df){
   return(df)
 }
 
-# Wende nun removeCol() auf die Data Frames an
+# Wende nun removeCol() auf die Dataframes an
 Fahrzeuge_Typ11_Bestandteile <- removeCol(Fahrzeuge_Typ11_Bestandteile)
 Fahrzeuge_Typ12_Bestandteile <- removeCol(Fahrzeuge_Typ12_Bestandteile)
 Fahrzeuge_Typ21_Bestandteile <- removeCol(Fahrzeuge_Typ21_Bestandteile)
 Fahrzeuge_Typ22_Bestandteile <- removeCol(Fahrzeuge_Typ22_Bestandteile)
 ```
-Anschließend werden diese Data Frames zu einem zusammengefügt und die Daten per `left_join()` den Fahrzeugen aus dem Data Frame `Fahrzeuge`
-```{r}
+Anschließend werden diese Dataframes zu einem zusammengefügt und die Daten per `left_join()` den Fahrzeugen aus dem Dataframe `Fahrzeuge`
+```{r warning=FALSE}
 Bestandteile <- union(Fahrzeuge_Typ11_Bestandteile, Fahrzeuge_Typ12_Bestandteile) 
 Bestandteile <- union(Bestandteile, Fahrzeuge_Typ21_Bestandteile)
 Bestandteile <- union(Bestandteile, Fahrzeuge_Typ22_Bestandteile)
 
 # Ordne die Komponenten den Fahrzeugen zu
 Fahrzeuge <- left_join(Fahrzeuge, Bestandteile, by = "ID_Fahrzeug")
+Fahrzeuge_Typ11_Bestandteile <- NULL
+Fahrzeuge_Typ12_Bestandteile <- NULL
+Fahrzeuge_Typ21_Bestandteile <- NULL
+Fahrzeuge_Typ22_Bestandteile <- NULL
 ```
-Das Data Frame `Fahrzeuge` beinhaltet nun die Fahrzeug-ID von jedem Fahrzeug welches in 2015 hergestellt wurde, sowie die dazugehörige Motor-ID und dazugehörige Schaltungs-ID.
+Das Dataframe `Fahrzeuge` beinhaltet nun die Fahrzeug-ID von jedem Fahrzeug welches in 2015 hergestellt wurde, sowie die dazugehörige Motor-ID und dazugehörige Schaltungs-ID.
+
+### Zuordnung der Komponentenbestandteile
+
+Jetzt befinden sich im Dataframe die Fahrzeug-ID, Motor-ID und Schaltungs-ID aller Fahrzeuge die in 2015 hergestellt wurde. Jetzt müssen dem Motor und der Schaltung die jeweiligen Bestandteile zu gewiesen werden. Die Datensätze dafür müssen erst noch importiert werden. Da es 16 potentiell relevante Dateien gibt ist es Sinnvoll den bisher erstellten Datensatz zu betrachten um möglich Daten auszuschließen.
+```{r warning=FALSE}
+# Definiert Spaltennamen für die Aufteilung der Spalte ID_Schaltung
+neue_spalten <- c("Komponententyp_Schaltung", "Hersteller", "Werk", "Serie")
+# Erstelle neue Dataframe Fahrzeug_Komponenten_Typ aus Fahrzeuge wobei die Spalte ID_Schaltung in vier neue Aufgeteilt wird
+Fahrzeug_Komponenten_Typ <- Fahrzeuge %>%
+  separate("ID_Schaltung", sep = "-", into = neue_spalten) %>%
+  # Entfernt die neuen Spalten Hersteller, Werk und Serie da diese nicht benötigt werden
+    select(-all_of(neue_spalten[c(2, 3, 4)]))
+
+# Definiert Spaltennamen für die Aufteilung der Spalte ID_Motor
+neue_spalten <- c("Komponententyp_Motor", "Hersteller", "Werk", "Serie")
+# Fügt dem Dataframe Fahrzeug_Komponenten_Typ die Aufgeteilten Spalten von ID_Motor hinzu
+Fahrzeug_Komponenten_Typ <- Fahrzeug_Komponenten_Typ %>%
+  separate("ID_Motor", sep = "-", into = neue_spalten) %>%
+  # Entfernt die neuen Spalten Hersteller, Werk und Serie da diese nicht benötigt werden
+    select(-all_of(neue_spalten[c(2, 3, 4)]))
+
+# Erzeuge jeweils für den Motor und die Schaltung einen Barplot
+ggplot(Fahrzeug_Komponenten_Typ, aes(x = Komponententyp_Motor)) + geom_bar()
+ggplot(Fahrzeug_Komponenten_Typ, aes(x = Komponententyp_Schaltung)) + geom_bar()
+```
+
+
+Aus diesen Barplots lässt sich ablesen das für den Motor nur die Dateien für die Komponenten `K1BE1`, `K1BE2`, `K1DI1` und `K1DI2` und für die Schaltung `K3AG1`, `K3AG2`, `K3SG1` und `K3SG2`. Es müssen statt allen 16 Dateien folglich nur diese acht Dateien geladen werden. 
+```{r warning=FALSE, message=FALSE}
+# Deklariere Pfade
+path_Komponente_K1BE1 <- file.path(getwd(), "Data", "Komponente", "Bestandteile_Komponente_K1BE1.csv")
+path_Komponente_K1BE2 <- file.path(getwd(), "Data", "Komponente", "Bestandteile_Komponente_K1BE2.csv")
+path_Komponente_K1DI1 <- file.path(getwd(), "Data", "Komponente", "Bestandteile_Komponente_K1DI1.csv")
+path_Komponente_K1DI2 <- file.path(getwd(), "Data", "Komponente", "Bestandteile_Komponente_K1DI2.csv")
+path_Komponente_K3AG1 <- file.path(getwd(), "Data", "Komponente", "Bestandteile_Komponente_K3AG1.csv")
+path_Komponente_K3AG2 <- file.path(getwd(), "Data", "Komponente", "Bestandteile_Komponente_K3AG2.csv")
+path_Komponente_K3SG1 <- file.path(getwd(), "Data", "Komponente", "Bestandteile_Komponente_K3SG1.csv")
+path_Komponente_K3SG2 <- file.path(getwd(), "Data", "Komponente", "Bestandteile_Komponente_K3SG2.csv")
+
+# Speichere die Datensätze in ein jeweils einzelnes Dataframe
+Bestandteile_K1BE1 <- read_delim(path_Komponente_K1BE1, ";", col_names = TRUE)
+Bestandteile_K1BE2 <- read_delim(path_Komponente_K1BE2, ";", col_names = TRUE)
+Bestandteile_K1DI1 <- read_delim(path_Komponente_K1DI1, ";", col_names = TRUE)
+Bestandteile_K1DI2 <- read_delim(path_Komponente_K1DI2, ";", col_names = TRUE)
+Bestandteile_K3AG1 <- read_delim(path_Komponente_K3AG1, ";", col_names = TRUE)
+Bestandteile_K3AG2 <- read_delim(path_Komponente_K3AG2, ";", col_names = TRUE)
+Bestandteile_K3SG1 <- read_delim(path_Komponente_K3SG1, ";", col_names = TRUE)
+Bestandteile_K3SG2 <- read_delim(path_Komponente_K3SG2, ";", col_names = TRUE)
+```
+Nun werden die neuen Dataframes wie in den Schritten zuvor zunächst betrachtet.
+```{r warning=FALSE}
+str(Bestandteile_K1BE1, give.attr = FALSE)
+str(Bestandteile_K1BE2, give.attr = FALSE)
+str(Bestandteile_K1DI1, give.attr = FALSE)
+str(Bestandteile_K1DI2, give.attr = FALSE)
+str(Bestandteile_K3AG1, give.attr = FALSE)
+str(Bestandteile_K3AG2, give.attr = FALSE)
+str(Bestandteile_K3SG1, give.attr = FALSE)
+str(Bestandteile_K3SG2, give.attr = FALSE)
+```
+Damit lässt sich erkennen das alle K1 Dateien vier Bestandsteilspalten haben und die K3 Dateien alle drei Bestandsteilspalten haben. Allerdings unterscheiden sich die Namen der Spalten, wodurch das Anwenden der `union()` Funktion erstmal nicht funktioniert. Deshalb werden nun die Spalten neu benannt. Dies hat keinen Einfluss auf die Daten in den Spalten selbst und da die Teilnummer aus der ID innerhalb der Spalte ablesen lässt gibt es auch keine Informationsverlust. Anschließend lassen sich dann zwei Dataframes mit der `union()` Funktion erstellen.
+```{r message=FALSE, warning=FALSE}
+# Definiert neue Spaltennamen zum Anwenden der union()-Funktion
+new_col_names_schaltung <- c("X1", "T1_Schaltung", "T2_Schaltung", "T3_Schaltung", "ID_Schaltung")
+new_col_names_motor <- c("X1", "T1_Motor", "T2_Motor", "T3_Motor", "T4_Motor", "ID_Motor")
+
+# Weist den Dataframes neue Spaltennamen zu
+colnames(Bestandteile_K1BE1) <- new_col_names_motor
+colnames(Bestandteile_K1BE2) <- new_col_names_motor
+colnames(Bestandteile_K1DI1) <- new_col_names_motor
+colnames(Bestandteile_K1DI2) <- new_col_names_motor
+colnames(Bestandteile_K3AG1) <- new_col_names_schaltung
+colnames(Bestandteile_K3AG2) <- new_col_names_schaltung
+colnames(Bestandteile_K3SG1) <- new_col_names_schaltung
+colnames(Bestandteile_K3SG2) <- new_col_names_schaltung
+
+# Fügt alle Dataframes zu einem zusammen.
+Bestandteile_Motor <- union(Bestandteile_K1BE1, Bestandteile_K1BE2)
+Bestandteile_Motor <- union(Bestandteile_Motor, Bestandteile_K1DI1)
+Bestandteile_Motor <- union(Bestandteile_Motor, Bestandteile_K1DI2)
+Bestandteile_Schaltung <- union(Bestandteile_K3AG1, Bestandteile_K3AG2)
+Bestandteile_Schaltung <- union(Bestandteile_Schaltung, Bestandteile_K3SG1)
+Bestandteile_Schaltung <- union(Bestandteile_Schaltung, Bestandteile_K3SG2)
+```
+Diese Daten werden dann dem Hauptdataframe `Fahrzeuge` hinzugefügt.
+```{r message=FALSE, warning=FALSE}
+Fahrzeuge <- Fahrzeuge %>%
+  left_join(Bestandteile_Motor, by = "ID_Motor")
+Fahrzeuge <- Fahrzeuge %>%
+  left_join(Bestandteile_Schaltung, by = "ID_Schaltung")
+Fahrzeuge$X1.x <- NULL
+Fahrzeuge$X1.y <- NULL
+```
+
