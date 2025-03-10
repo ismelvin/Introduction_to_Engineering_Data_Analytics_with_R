@@ -760,6 +760,233 @@ Fahrzeuge &lt;- Fahrzeuge %&gt;%
   left_join(Bestandteile_Schaltung, by = &quot;ID_Schaltung&quot;)
 Fahrzeuge$X1.x &lt;- NULL
 Fahrzeuge$X1.y &lt;- NULL</code></pre>
+<p>Damit befinden sich in dem Dataframe <code>Fahrzeuge</code> die ID’s
+von allen Fahrzeugen welche in 2015 prodoziert wurden, sowie die ID’s
+der verbauten Motoren und Schaltungen sowie derer Bestanteile.</p>
+</div>
+<div id="zuordnen-der-herstellungsorte" class="section level3">
+<h3>Zuordnen der Herstellungsorte</h3>
+<p>In diesem Teilschritt werden allen Schritten in der Produktionskette
+bis zum Verteilerzentrum die Orte, sowie die dazugehörigen Längen und
+Breiten gerade hinzugeordnet. Dabei werden hier die Werke und das
+Verteilerzentrum getrennt abgearbeitet.</p>
+<div id="standort-der-werke" class="section level4">
+<h4>Standort der Werke</h4>
+<p>Zunächst werden die Dateien geladen, welche die Informationen der
+verschiedenen Werke beinhalten.</p>
+<pre class="r"><code># Deklariere Pfade
+path_Werke_OEM &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Geodaten&quot;, &quot;OEM_Werke_2017-07-04_TrR.csv&quot;)
+path_Werke_Tier1 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Geodaten&quot;, &quot;Tier1_Werke_2017-07-11_v1.2_TrR.csv&quot;)
+path_Werke_Tier2 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Geodaten&quot;, &quot;Tier2_Werke_2017-07-11_v1.2_TrR.csv&quot;)
+
+# Lade Datein in ein jeweils eigenes Dataframe
+# &quot;ISO-8859-1&quot; wird hier im encoding statt UTF-8 verwendet, da sonst der Dezimalpunkt bei Längen- und Breitengrad verloren geht
+OEM_Werke &lt;- read_delim(path_Werke_OEM, &quot;;&quot;, col_names = TRUE,locale = locale(encoding = &quot;ISO-8859-1&quot;))
+Tier1_Werke &lt;- read_delim(path_Werke_Tier1, &quot;;&quot;, col_names = TRUE, locale = locale(encoding = &quot;ISO-8859-1&quot;))
+Tier2_Werke &lt;- read_delim(path_Werke_Tier2, &quot;;&quot;, col_names = TRUE, locale = locale(encoding = &quot;ISO-8859-1&quot;))</code></pre>
+<p>Zu weiteren Verwendung werden diese Dataframes erstmal
+betrachtet.</p>
+<pre class="r"><code>summary(OEM_Werke)</code></pre>
+<pre><code>##       PLZ            ORT                Werk            Breitengrad   
+##  Min.   :33607   Length:5           Length:5           Min.   :49.01  
+##  1st Qu.:37073   Class :character   Class :character   1st Qu.:49.47  
+##  Median :53225   Mode  :character   Mode  :character   Median :50.74  
+##  Mean   :61489                                         Mean   :50.56  
+##  3rd Qu.:90491                                         3rd Qu.:51.54  
+##  Max.   :93051                                         Max.   :52.02  
+##   Lï¿½ngengrad   
+##  Min.   : 7.120  
+##  1st Qu.: 8.541  
+##  Median : 9.933  
+##  Mean   : 9.756  
+##  3rd Qu.:11.107  
+##  Max.   :12.081</code></pre>
+<pre class="r"><code>summary(Tier1_Werke)</code></pre>
+<pre><code>##      PLZ                ORT                 Werk       Breitengrad   
+##  Length:45          Length:45          Min.   :1011   Min.   :48.00  
+##  Class :character   Class :character   1st Qu.:1052   1st Qu.:48.76  
+##  Mode  :character   Mode  :character   Median :1082   Median :50.80  
+##                                        Mean   :1131   Mean   :50.42  
+##                                        3rd Qu.:1122   3rd Qu.:51.51  
+##                                        Max.   :2193   Max.   :53.46  
+##                                        NA&#39;s   :22     NA&#39;s   :23     
+##    L\u0084ngengrad
+##  Min.   : 7.48    
+##  1st Qu.: 9.83    
+##  Median :10.76    
+##  Mean   :10.88    
+##  3rd Qu.:12.28    
+##  Max.   :13.67    
+##  NA&#39;s   :23</code></pre>
+<pre class="r"><code>summary(Tier2_Werke)</code></pre>
+<pre><code>##      PLZ                ORT                 Werk       Breitengrad   
+##  Length:45          Length:45          Min.   :2011   Min.   :47.68  
+##  Class :character   Class :character   1st Qu.:2051   1st Qu.:49.48  
+##  Mode  :character   Mode  :character   Median :2111   Median :50.83  
+##                                        Mean   :2107   Mean   :50.58  
+##                                        3rd Qu.:2154   3rd Qu.:51.69  
+##                                        Max.   :2193   Max.   :53.65  
+##    L\u0084ngengrad   ...6           ...7           ...8           ...9        
+##  Min.   : 6.984    Mode:logical   Mode:logical   Mode:logical   Mode:logical  
+##  1st Qu.: 8.678    NA&#39;s:45        NA&#39;s:45        NA&#39;s:45        NA&#39;s:45       
+##  Median :10.105                                                               
+##  Mean   :10.235                                                               
+##  3rd Qu.:11.638                                                               
+##  Max.   :14.063                                                               
+##   ...10          ...11          ...12          ...13          ...14        
+##  Mode:logical   Mode:logical   Mode:logical   Mode:logical   Mode:logical  
+##  NA&#39;s:45        NA&#39;s:45        NA&#39;s:45        NA&#39;s:45        NA&#39;s:45       
+##                                                                            
+##                                                                            
+##                                                                            
+##                                                                            
+##   ...15          ...16          ...17          ...18        
+##  Mode:logical   Mode:logical   Mode:logical   Mode:logical  
+##  NA&#39;s:45        NA&#39;s:45        NA&#39;s:45        NA&#39;s:45       
+##                                                             
+##                                                             
+##                                                             
+## </code></pre>
+<p>Während das Dataframe <code>OEM_Werke</code> sauber ist, gibt es bei
+den Dataframes <code>Tier1_Werke</code> leere Zeilen und bei
+<code>Tier2_Werke</code> einige komplett leere Spalten. Dies muss vor
+der weitere Bearbeitung zu erst bereinigt werden. Dafür werden zunächst
+die Spaltennamen geändert, damit die Umlaute entfernt werden und die
+Daten sinnvoll gesäubert werden können. Zudem treten in manchen
+Spaltennamen unnötige Leerzeichen auf. Diese werden entfernt um später
+die drei Dataframes zu einem zusammenzufügen. Außerdem handelt es sich
+bei den Einträgen der Spalte <em>Werk</em> des Dataframe
+<code>OEM_Werke</code> um <em>character</em> und nicht
+<em>numerics</em>, da sich vor der Zahl jeweils noch der der Buchstabe
+“O” befindet. Damit sich die Dataframes später zusammenfügen lassen,
+müssen die Spalten den selben Variablentypen besitzen, weshalb hier der
+Buchstabe “O” aus den Einträgen entfernt wird und in den anderen beiden
+Dataframes der Spalteninhalt zu <em>character</em> umgewandelt wird. Die
+Wahl diese Lösungsansatzes hat einen weiteren Grund da die “O” auch
+nicht in der Werknummer innerhalb der <code>Fahrzeug-ID</code> auftritt
+und die Fahrzeug-ID als <em>character</em> gespeichert ist.</p>
+<pre class="r"><code># Entfernt den Umlaut aus dem Spaltennamen in dem ein neuer zugewiesen wird
+colnames(Tier1_Werke)[5] &lt;- &quot;Laengengrad&quot;
+colnames(Tier2_Werke)[5] &lt;- &quot;Laengengrad&quot;
+colnames(OEM_Werke)[5] &lt;- &quot;Laengengrad&quot;
+
+# Entfernt Leerzeichen aus den Spaltennamen
+colnames(Tier1_Werke) &lt;- gsub(&quot; &quot;, &quot;&quot;, colnames(Tier1_Werke))
+colnames(Tier2_Werke) &lt;- gsub(&quot; &quot;, &quot;&quot;, colnames(Tier2_Werke))
+colnames(OEM_Werke) &lt;- gsub(&quot; &quot;, &quot;&quot;, colnames(OEM_Werke))
+
+# Entfernt den Buchstaben &quot;O&quot; aus der Spalte &quot;Werk&quot; des Dataframe &quot;OEM_Werke&quot; und wandelt die Spalte &quot;Werk&quot; in &quot;Tier1_Werke&quot; und &quot;Tier1_Werke&quot; in character um
+OEM_Werke$Werk &lt;- gsub(&quot;O&quot;, &quot;&quot;, OEM_Werke$Werk)
+Tier1_Werke$Werk &lt;- as.character(Tier1_Werke$Werk)
+Tier2_Werke$Werk &lt;- as.character(Tier2_Werke$Werk)</code></pre>
+<p>Zu erst wird <code>Tier2_Werke</code> gesäubert, da das entfernen von
+Spalten welche nur <em>Na</em> als Eintrag besitzen leicht zu entfernen
+sind.</p>
+<pre class="r"><code># Dieser Code entfernt alle Spalten des Dataframes, welche nur NA beinhalten
+Tier2_Werke &lt;- Tier2_Werke %&gt;%
+  select(where(~ !all(is.na(.))))</code></pre>
+<p>Ähnlich lassen sich auch alle Zeilen entfernen, welche nur aus NA
+bestehen. Wird allerdings die Zusammenfassung erneut betrachtet fällt
+auf das es ein Werk gibt zu welchem kein Längen- und Breitengrad
+vorhanden ist. Da ist es zunächst interessant zu sehen um welches Werk
+es sich dort handelt.</p>
+<pre class="r"><code># Zur Betrachtung des Werks ohne Breiten- und Längengrad
+Werk_ohne_Information &lt;- Tier1_Werke %&gt;% filter(is.na(Breitengrad) &amp; is.na(Breitengrad) &amp; !is.na(Werk))
+str(Werk_ohne_Information, give.attr = FALSE)</code></pre>
+<pre><code>## spc_tbl_ [1 × 5] (S3: spec_tbl_df/tbl_df/tbl/data.frame)
+##  $ PLZ        : chr NA
+##  $ ORT        : chr NA
+##  $ Werk       : chr &quot;2193&quot;
+##  $ Breitengrad: num NA
+##  $ Laengengrad: num NA</code></pre>
+<p>Da es zu diesem Werk weder Längen- noch Breitengrad, sowie PLZ und
+Ort gibt, wird dieser Wert ausgeschlossen. Zudem werden damit auch alle
+Zeilen ausgeschlossen welche komplett leer sind. Am Ende werden die drei
+Dataframes zu einem einzigen zusammengefügt und noch die Spalte
+<code>PLZ</code> entfernt das diese nicht benötigt wird.</p>
+<pre class="r"><code># Entfernt die nicht benutzbaren Zeilen des Dataframes Tier1_Werk
+Tier1_Werke &lt;- Tier1_Werke %&gt;%
+  filter(!is.na(PLZ) &amp; !is.na(ORT) &amp; !is.na(Breitengrad) &amp; !is.na(Breitengrad))
+
+# Die Spalte PLZ entfernen
+Tier1_Werke$PLZ &lt;- NULL
+Tier2_Werke$PLZ &lt;- NULL
+OEM_Werke$PLZ &lt;- NULL
+
+# Zusammenfügen der Dataframes zu einem einzigen und Ortsnamen einheitlich machen
+Werke &lt;- union(Tier1_Werke, Tier2_Werke)
+Werke &lt;- union(Werke, OEM_Werke)
+Werke$ORT &lt;- toupper(Werke$ORT)</code></pre>
+<p>Damit ist der Datensatz zur weiteren Benutzung bereit. Jetzt werden
+die Informationen aus dem Dataframe <code>Werke</code> den jeweiligen
+Fahrzeugen, Komponenten und Bestandteilen zugeordnet. Dafür müssen zu
+erst die ID’s in ihre Bestandteile aufgeteilt werden. Dafür wird
+folgende Funktion implementiert und auf alel ID’s angewendet.</p>
+<pre class="r"><code>get_Werk &lt;- function(x, y, z) {
+  # Erstelle die neuen Spaltennamen
+  spalten &lt;- c(&quot;Bauteil&quot;, &quot;Hersteller&quot;, &quot;Werk&quot;, &quot;Serie&quot;)
+  neue_spalten &lt;- paste0(y, &quot;_&quot;, spalten)
+  
+  # Trennt die übergebene Spalte y in die neuen Spalten auf, wird z = TRUE übergeben wird die ID Spalte entfernt
+  x &lt;- x %&gt;%
+    separate({{ y }}, sep = &quot;-&quot;, into = neue_spalten, remove = z) %&gt;%
+    # Entferne Bauteil, Hersteller &amp; Serie
+    select(-all_of(neue_spalten[c(1, 2, 4)]))  
+  return(x)
+}
+
+#Wende die Funktion get_Werk() auf alle ID in Fahrzeuge an
+Fahrzeuge &lt;- get_Werk(Fahrzeuge, &quot;ID_Schaltung&quot;, TRUE)
+Fahrzeuge &lt;- get_Werk(Fahrzeuge, &quot;ID_Motor&quot;, TRUE)
+Fahrzeuge &lt;- get_Werk(Fahrzeuge, &quot;T1_Motor&quot;, TRUE)
+Fahrzeuge &lt;- get_Werk(Fahrzeuge, &quot;T2_Motor&quot;, TRUE)
+Fahrzeuge &lt;- get_Werk(Fahrzeuge, &quot;T3_Motor&quot;, TRUE)
+Fahrzeuge &lt;- get_Werk(Fahrzeuge, &quot;T4_Motor&quot;, TRUE)
+Fahrzeuge &lt;- get_Werk(Fahrzeuge, &quot;T1_Schaltung&quot;, TRUE)
+Fahrzeuge &lt;- get_Werk(Fahrzeuge, &quot;T2_Schaltung&quot;, TRUE)
+Fahrzeuge &lt;- get_Werk(Fahrzeuge, &quot;T3_Schaltung&quot;, TRUE)
+Fahrzeuge &lt;- get_Werk(Fahrzeuge, &quot;ID_Fahrzeug&quot;, FALSE)</code></pre>
+<p>Anschließend, da dies für jedes Teil des Fahrzeuges geschehen muss,
+sowie dem Fahrzeug selber wird folgende Funktion implementiert, welche
+dann auf jede ID innerhalb von <code>Fahrzeuge</code> angewendet
+wird.</p>
+<pre class="r"><code>get_coords &lt;- function(x, y, z){
+  # Neue Spaltennamen erstellen und dem Dataframe y (Werke) zuweisen. Die Namen sind abhängig von der ID z welche übergeben wird
+  neue_spalten &lt;- c(paste0(z, &quot;_ORT&quot;), z , paste0(z, &quot;_Breitengrad&quot;), paste0(z, &quot;_Laengengrad&quot;))
+  colnames(y) &lt;- neue_spalten
+  # Fügt die jeweiligen Ortsnamen, Breitengrad und Längengradeinträge dem Dataframe Fahrzeuge hinzu.
+  x &lt;- x %&gt;%
+    left_join(y, by = z)
+  return(x)
+}
+
+#Wende die Funktion get_coords() auf alle Werke in Fahrzeuge an
+Fahrzeuge &lt;- get_coords(Fahrzeuge, Werke, &quot;ID_Fahrzeug_Werk&quot;)
+Fahrzeuge &lt;- get_coords(Fahrzeuge, Werke, &quot;ID_Schaltung_Werk&quot;)
+Fahrzeuge &lt;- get_coords(Fahrzeuge, Werke, &quot;ID_Motor_Werk&quot;)
+Fahrzeuge &lt;- get_coords(Fahrzeuge, Werke, &quot;T1_Motor_Werk&quot;)
+Fahrzeuge &lt;- get_coords(Fahrzeuge, Werke, &quot;T2_Motor_Werk&quot;)
+Fahrzeuge &lt;- get_coords(Fahrzeuge, Werke, &quot;T3_Motor_Werk&quot;)
+Fahrzeuge &lt;- get_coords(Fahrzeuge, Werke, &quot;T4_Motor_Werk&quot;)
+Fahrzeuge &lt;- get_coords(Fahrzeuge, Werke, &quot;T1_Schaltung_Werk&quot;)
+Fahrzeuge &lt;- get_coords(Fahrzeuge, Werke, &quot;T2_Schaltung_Werk&quot;)
+Fahrzeuge &lt;- get_coords(Fahrzeuge, Werke, &quot;T3_Schaltung_Werk&quot;)
+
+# Entferne die Werk Spalten, welche nicht mehr benötigt werden
+Fahrzeuge$ID_Fahrzeug_Werk &lt;- NULL
+Fahrzeuge$ID_Schaltung_Werk &lt;- NULL
+Fahrzeuge$ID_Motor_Werk &lt;- NULL
+Fahrzeuge$T1_Motor_Werk &lt;- NULL
+Fahrzeuge$T2_Motor_Werk &lt;- NULL
+Fahrzeuge$T3_Motor_Werk &lt;- NULL
+Fahrzeuge$T4_Motor_Werk &lt;- NULL
+Fahrzeuge$T1_Schaltung_Werk &lt;- NULL
+Fahrzeuge$T2_Schaltung_Werk &lt;- NULL
+Fahrzeuge$T3_Schaltung_Werk &lt;- NULL</code></pre>
+</div>
+<div id="standort-der-verteilerzentren" class="section level4">
+<h4>Standort der Verteilerzentren</h4>
+</div>
 </div>
 </div>
 

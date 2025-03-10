@@ -261,4 +261,162 @@ Fahrzeuge <- Fahrzeuge %>%
 Fahrzeuge$X1.x <- NULL
 Fahrzeuge$X1.y <- NULL
 ```
+Damit befinden sich in dem Dataframe `Fahrzeuge` die ID's von allen Fahrzeugen welche in 2015 prodoziert wurden, sowie die ID's der verbauten Motoren und Schaltungen sowie derer Bestanteile.
+```{r message=FALSE, warning=FALSE, include=FALSE}
+# Leert die Dataframes damit der Speicher freigegeben wird. Hat nichts mit dem Analyse Prozess zu tun und taucht daher nicht in der html auf.
+Bestandteile_Motor <- NULL
+Bestandteile_Schaltung <- NULL
+Bestandteile_K1BE1 <- NULL
+Bestandteile_K1BE2 <- NULL
+Bestandteile_K1DI1 <- NULL
+Bestandteile_K1DI2 <- NULL
+Bestandteile_K3AG1 <- NULL
+Bestandteile_K3AG2 <- NULL
+Bestandteile_K3SG1 <- NULL
+Bestandteile_K3SG2 <- NULL
+```
+
+### Zuordnen der Herstellungsorte
+In diesem Teilschritt werden allen Schritten in der Produktionskette bis zum Verteilerzentrum die Orte, sowie die dazugehörigen Längen und Breiten gerade hinzugeordnet. Dabei werden hier die Werke und das Verteilerzentrum getrennt abgearbeitet.
+
+#### Standort der Werke
+Zunächst werden die Dateien geladen, welche die Informationen der verschiedenen Werke beinhalten.
+```{r message=FALSE, warning=FALSE}
+# Deklariere Pfade
+path_Werke_OEM <- file.path(getwd(), "Data", "Geodaten", "OEM_Werke_2017-07-04_TrR.csv")
+path_Werke_Tier1 <- file.path(getwd(), "Data", "Geodaten", "Tier1_Werke_2017-07-11_v1.2_TrR.csv")
+path_Werke_Tier2 <- file.path(getwd(), "Data", "Geodaten", "Tier2_Werke_2017-07-11_v1.2_TrR.csv")
+
+# Lade Datein in ein jeweils eigenes Dataframe
+# "ISO-8859-1" wird hier im encoding statt UTF-8 verwendet, da sonst der Dezimalpunkt bei Längen- und Breitengrad verloren geht
+OEM_Werke <- read_delim(path_Werke_OEM, ";", col_names = TRUE,locale = locale(encoding = "ISO-8859-1"))
+Tier1_Werke <- read_delim(path_Werke_Tier1, ";", col_names = TRUE, locale = locale(encoding = "ISO-8859-1"))
+Tier2_Werke <- read_delim(path_Werke_Tier2, ";", col_names = TRUE, locale = locale(encoding = "ISO-8859-1"))
+```
+Zu weiteren Verwendung werden diese Dataframes erstmal betrachtet.
+```{r warning=FALSE}
+summary(OEM_Werke)
+summary(Tier1_Werke)
+summary(Tier2_Werke)
+```
+Während das Dataframe `OEM_Werke` sauber ist, gibt es bei den Dataframes `Tier1_Werke` leere Zeilen und bei `Tier2_Werke` einige komplett leere Spalten. Dies muss vor der weitere Bearbeitung zu erst bereinigt werden. Dafür werden zunächst die Spaltennamen geändert, damit die Umlaute entfernt werden und die Daten sinnvoll gesäubert werden können. Zudem treten in manchen Spaltennamen unnötige Leerzeichen auf. Diese werden entfernt um später die drei Dataframes zu einem zusammenzufügen. Außerdem handelt es sich bei den Einträgen der Spalte *Werk* des Dataframe `OEM_Werke` um *character* und nicht *numerics*, da sich vor der Zahl jeweils noch der der Buchstabe "O" befindet. Damit sich die Dataframes später zusammenfügen lassen, müssen die Spalten den selben Variablentypen besitzen, weshalb hier der Buchstabe "O" aus den Einträgen entfernt wird und in den anderen beiden Dataframes der Spalteninhalt zu *character* umgewandelt wird. Die Wahl diese Lösungsansatzes hat einen weiteren Grund da die "O" auch nicht in der Werknummer innerhalb der `Fahrzeug-ID` auftritt und die Fahrzeug-ID als *character* gespeichert ist. 
+```{r message=FALSE, warning=FALSE}
+# Entfernt den Umlaut aus dem Spaltennamen in dem ein neuer zugewiesen wird
+colnames(Tier1_Werke)[5] <- "Laengengrad"
+colnames(Tier2_Werke)[5] <- "Laengengrad"
+colnames(OEM_Werke)[5] <- "Laengengrad"
+
+# Entfernt Leerzeichen aus den Spaltennamen
+colnames(Tier1_Werke) <- gsub(" ", "", colnames(Tier1_Werke))
+colnames(Tier2_Werke) <- gsub(" ", "", colnames(Tier2_Werke))
+colnames(OEM_Werke) <- gsub(" ", "", colnames(OEM_Werke))
+
+# Entfernt den Buchstaben "O" aus der Spalte "Werk" des Dataframe "OEM_Werke" und wandelt die Spalte "Werk" in "Tier1_Werke" und "Tier1_Werke" in character um
+OEM_Werke$Werk <- gsub("O", "", OEM_Werke$Werk)
+Tier1_Werke$Werk <- as.character(Tier1_Werke$Werk)
+Tier2_Werke$Werk <- as.character(Tier2_Werke$Werk)
+```
+Zu erst wird `Tier2_Werke` gesäubert, da das entfernen von Spalten welche nur *Na* als Eintrag besitzen leicht zu entfernen sind.
+```{r message=FALSE, warning=FALSE}
+# Dieser Code entfernt alle Spalten des Dataframes, welche nur NA beinhalten
+Tier2_Werke <- Tier2_Werke %>%
+  select(where(~ !all(is.na(.))))
+```
+Ähnlich lassen sich auch alle Zeilen entfernen, welche nur aus NA bestehen. Wird allerdings die Zusammenfassung erneut betrachtet fällt auf das es ein Werk gibt zu welchem kein Längen- und Breitengrad vorhanden ist. Da ist es zunächst interessant zu sehen um welches Werk es sich dort handelt.
+```{r warning=FALSE}
+# Zur Betrachtung des Werks ohne Breiten- und Längengrad
+Werk_ohne_Information <- Tier1_Werke %>% filter(is.na(Breitengrad) & is.na(Breitengrad) & !is.na(Werk))
+str(Werk_ohne_Information, give.attr = FALSE)
+```
+Da es zu diesem Werk weder Längen- noch Breitengrad, sowie PLZ und Ort gibt, wird dieser Wert ausgeschlossen. Zudem werden damit auch alle Zeilen ausgeschlossen welche komplett leer sind. Am Ende werden die drei Dataframes zu einem einzigen zusammengefügt und noch die Spalte `PLZ` entfernt das diese nicht benötigt wird.
+```{r message=FALSE, warning=FALSE}
+# Entfernt die nicht benutzbaren Zeilen des Dataframes Tier1_Werk
+Tier1_Werke <- Tier1_Werke %>%
+  filter(!is.na(PLZ) & !is.na(ORT) & !is.na(Breitengrad) & !is.na(Breitengrad))
+
+# Die Spalte PLZ entfernen
+Tier1_Werke$PLZ <- NULL
+Tier2_Werke$PLZ <- NULL
+OEM_Werke$PLZ <- NULL
+
+# Zusammenfügen der Dataframes zu einem einzigen und Ortsnamen einheitlich machen
+Werke <- union(Tier1_Werke, Tier2_Werke)
+Werke <- union(Werke, OEM_Werke)
+Werke$ORT <- toupper(Werke$ORT)
+```
+```{r message=FALSE, warning=FALSE, include=FALSE}
+# Leert Speicher da diese Dataframes nicht mehr benötigt werden
+Tier1_Werke <- NULL
+Tier2_Werke <- NULL
+OEM_Werke <- NULL
+```
+Damit ist der Datensatz zur weiteren Benutzung bereit. Jetzt werden die Informationen aus dem Dataframe `Werke` den jeweiligen Fahrzeugen, Komponenten und Bestandteilen zugeordnet. Dafür müssen zu erst die ID's in ihre Bestandteile aufgeteilt werden. Dafür wird folgende Funktion implementiert und auf alel ID's angewendet.
+```{r warning=FALSE, message=FALSE}
+get_Werk <- function(x, y, z) {
+  # Erstelle die neuen Spaltennamen
+  spalten <- c("Bauteil", "Hersteller", "Werk", "Serie")
+  neue_spalten <- paste0(y, "_", spalten)
+  
+  # Trennt die übergebene Spalte y in die neuen Spalten auf, wird z = TRUE übergeben wird die ID Spalte entfernt
+  x <- x %>%
+    separate({{ y }}, sep = "-", into = neue_spalten, remove = z) %>%
+    # Entferne Bauteil, Hersteller & Serie
+    select(-all_of(neue_spalten[c(1, 2, 4)]))  
+  return(x)
+}
+
+#Wende die Funktion get_Werk() auf alle ID in Fahrzeuge an
+Fahrzeuge <- get_Werk(Fahrzeuge, "ID_Schaltung", TRUE)
+Fahrzeuge <- get_Werk(Fahrzeuge, "ID_Motor", TRUE)
+Fahrzeuge <- get_Werk(Fahrzeuge, "T1_Motor", TRUE)
+Fahrzeuge <- get_Werk(Fahrzeuge, "T2_Motor", TRUE)
+Fahrzeuge <- get_Werk(Fahrzeuge, "T3_Motor", TRUE)
+Fahrzeuge <- get_Werk(Fahrzeuge, "T4_Motor", TRUE)
+Fahrzeuge <- get_Werk(Fahrzeuge, "T1_Schaltung", TRUE)
+Fahrzeuge <- get_Werk(Fahrzeuge, "T2_Schaltung", TRUE)
+Fahrzeuge <- get_Werk(Fahrzeuge, "T3_Schaltung", TRUE)
+Fahrzeuge <- get_Werk(Fahrzeuge, "ID_Fahrzeug", FALSE)
+```
+Anschließend, da dies für jedes Teil des Fahrzeuges geschehen muss, sowie dem Fahrzeug selber wird folgende Funktion implementiert, welche dann auf jede ID innerhalb von `Fahrzeuge` angewendet wird.
+```{r warning=FALSE}
+get_coords <- function(x, y, z){
+  # Neue Spaltennamen erstellen und dem Dataframe y (Werke) zuweisen. Die Namen sind abhängig von der ID z welche übergeben wird
+  neue_spalten <- c(paste0(z, "_ORT"), z , paste0(z, "_Breitengrad"), paste0(z, "_Laengengrad"))
+  colnames(y) <- neue_spalten
+  # Fügt die jeweiligen Ortsnamen, Breitengrad und Längengradeinträge dem Dataframe Fahrzeuge hinzu.
+  x <- x %>%
+    left_join(y, by = z)
+  return(x)
+}
+
+#Wende die Funktion get_coords() auf alle Werke in Fahrzeuge an
+Fahrzeuge <- get_coords(Fahrzeuge, Werke, "ID_Fahrzeug_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, Werke, "ID_Schaltung_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, Werke, "ID_Motor_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, Werke, "T1_Motor_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, Werke, "T2_Motor_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, Werke, "T3_Motor_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, Werke, "T4_Motor_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, Werke, "T1_Schaltung_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, Werke, "T2_Schaltung_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, Werke, "T3_Schaltung_Werk")
+
+# Entferne die Werk Spalten, welche nicht mehr benötigt werden
+Fahrzeuge$ID_Fahrzeug_Werk <- NULL
+Fahrzeuge$ID_Schaltung_Werk <- NULL
+Fahrzeuge$ID_Motor_Werk <- NULL
+Fahrzeuge$T1_Motor_Werk <- NULL
+Fahrzeuge$T2_Motor_Werk <- NULL
+Fahrzeuge$T3_Motor_Werk <- NULL
+Fahrzeuge$T4_Motor_Werk <- NULL
+Fahrzeuge$T1_Schaltung_Werk <- NULL
+Fahrzeuge$T2_Schaltung_Werk <- NULL
+Fahrzeuge$T3_Schaltung_Werk <- NULL
+```
+
+#### Standort der Verteilerzentren
+
+
+
+
 

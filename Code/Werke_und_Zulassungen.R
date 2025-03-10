@@ -106,6 +106,7 @@ Fahrzeuge$T1_Schaltung_Werk <- NULL
 Fahrzeuge$T2_Schaltung_Werk <- NULL
 Fahrzeuge$T3_Schaltung_Werk <- NULL
 
+# Erstellt eine eigene Spalte für den Typ des Fahrzeuges
 neue_spalten <- c("Typ", "Hersteller", "Werk_", "Serie")
 Fahrzeuge <- Fahrzeuge %>%
   separate("ID_Fahrzeug", sep = "-", into = neue_spalten, remove = FALSE) %>%
