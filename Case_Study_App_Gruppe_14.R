@@ -11,6 +11,7 @@ for (pkg in required_packages) {
 
 path0 <- file.path(getwd(), "Finaler_datensatz_Gruppe_14.csv")
 Fahrzeug_Daten <- read_delim(path0, ";", col_names = TRUE)
+
 # Shiny app
 ui <- fluidPage(
   # Custom CSS für die Farben
@@ -45,11 +46,8 @@ ui <- fluidPage(
                          selected = "Längster Materialstrom"),
     ),
     mainPanel(
-      # Erstelle eine einfache Karte mit einem Marker in Berlin
-      leaflet() %>%
-        addProviderTiles("OpenStreetMap") %>%
-        addTiles() %>%  # Kartenhintergrund
-        addMarkers(lng = 13.4050, lat = 52.5200, popup = "Berlin")  # Marker für Berlin
+      # Output Karte
+      leafletOutput("map")
     )
   )
 )
@@ -67,6 +65,53 @@ server <- function(input,
       # Wenn nicht, keine Optionen auswählen
       updateCheckboxGroupInput(session, "typ", selected = character(0))
     }
+  })
+  # Erstelle eine einfache Karte mit einem Marker in Berlin
+  output$map <- renderLeaflet({
+    map <- leaflet() %>%
+      addProviderTiles("OpenStreetMap") %>%
+      setView(lng = 10.5, lat = 51.0, zoom = 6)  # Deutschland zentrieren
+      #addMarkers(lng = 13.4050, lat = 52.5200, popup = "Berlin")
+    
+    # Filter nach Fahrzeug-ID
+    if (input$id != "" && input$id %in% Fahrzeug_Daten$ID_Fahrzeug) {
+      selected_vehicle <- Fahrzeug_Daten[Fahrzeug_Daten$ID_Fahrzeug == input$id, ]
+    
+    # Für Fahrzeug eine Linien zeichnen
+      
+      # Einzelteil-Transportlinien zum Motor-Werk
+      motor_werk <- c(selected_vehicle$ID_Motor_Werk_Laengengrad, selected_vehicle$ID_Motor_Werk_Breitengrad)
+      for (i in 1:4) {
+        m_teil_lng <- selected_vehicle[[paste0("T", i, "_Motor_Werk_Laengengrad")]]
+        m_teil_lat <- selected_vehicle[[paste0("T", i, "_Motor_Werk_Breitengrad")]]
+        
+        map <- map %>%
+          addPolylines(lng = c(m_teil_lng, motor_werk[1]), lat = c(m_teil_lat, motor_werk[2]), color = "blue", weight = 2, opacity = 0.7)
+      }
+      
+      # Einzelteil-Transportlinien zum Schaltung-Werk
+      schaltung_werk <- c(selected_vehicle$ID_Schaltung_Werk_Laengengrad, selected_vehicle$ID_Schaltung_Werk_Breitengrad)
+      for (i in 1:4) {
+        s_teil_lng <- selected_vehicle[[paste0("T", i, "_Schaltung_Werk_Laengengrad")]]
+        s_teil_lat <- selected_vehicle[[paste0("T", i, "_Schaltung_Werk_Breitengrad")]]
+        
+        map <- map %>%
+          addPolylines(lng = c(s_teil_lng, schaltung_werk[1]), lat = c(s_teil_lat, schaltung_werk[2]), color = "red", weight = 2, opacity = 0.7)
+      }
+      
+      # Komponenten-Transportlinien zum Fahrzeug-Werk
+      fahrzeug_werk <- c(selected_vehicle$ID_Fahrzeug_Werk_Laengengrad, selected_vehicle$ID_Fahrzeug_Werk_Breitengrad)
+      
+      map <- map %>%
+        addPolylines(lng = c(motor_werk[1], fahrzeug_werk[1]), lat = c(motor_werk[2], fahrzeug_werk[2]), color = "green", weight = 2, opacity = 0.7) %>%
+        addPolylines(lng = c(schaltung_werk[1], fahrzeug_werk[1]), lat = c(schaltung_werk[2], fahrzeug_werk[2]), color = "green", weight = 2, opacity = 0.7)
+      
+      # Fahrzeug-Transportlinie zum Verteilerzentrum
+      verteilerzentrum <- c(selected_vehicle$Laengengrad_Landeshauptstadt, selected_vehicle$Breitengrad_Landeshauptstadt)
+      map <- map %>%
+        addPolylines(lng = c(fahrzeug_werk[1], verteilerzentrum[1]), lat = c(fahrzeug_werk[2], verteilerzentrum[2]), color = "pink", weight = 2, opacity = 0.7)
+    }
+    map
   })
 }
 
