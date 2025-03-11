@@ -15,35 +15,38 @@ Fahrzeug_Daten <- read_delim(path0, ";", col_names = TRUE)
 # Berechnung der Distanzen direkt im Dataframe
 Fahrzeug_Daten <- Fahrzeug_Daten %>%
   mutate(
-    # Distanz zwischen Einzelteilen und Motor-Werk
-    Dist_T1_Motor = distHaversine(cbind(T1_Motor_Werk_Laengengrad, T1_Motor_Werk_Breitengrad),
-                                  cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
-    Dist_T2_Motor = distHaversine(cbind(T2_Motor_Werk_Laengengrad, T2_Motor_Werk_Breitengrad),
-                                  cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
-    Dist_T3_Motor = distHaversine(cbind(T3_Motor_Werk_Laengengrad, T3_Motor_Werk_Breitengrad),
-                                  cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
-    Dist_T4_Motor = distHaversine(cbind(T4_Motor_Werk_Laengengrad, T4_Motor_Werk_Breitengrad),
-                                  cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
+    # Distanz Einzelteilwerk zu Komponentenwert
+    Dist_Teile = rowSums(cbind(
+      distHaversine(cbind(T1_Motor_Werk_Laengengrad, T1_Motor_Werk_Breitengrad),
+                    cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
+      distHaversine(cbind(T2_Motor_Werk_Laengengrad, T2_Motor_Werk_Breitengrad),
+                    cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
+      distHaversine(cbind(T3_Motor_Werk_Laengengrad, T3_Motor_Werk_Breitengrad),
+                    cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
+      distHaversine(cbind(T4_Motor_Werk_Laengengrad, T4_Motor_Werk_Breitengrad),
+                    cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
+
+      distHaversine(cbind(T1_Schaltung_Werk_Laengengrad, T1_Schaltung_Werk_Breitengrad),
+                    cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
+      distHaversine(cbind(T2_Schaltung_Werk_Laengengrad, T2_Schaltung_Werk_Breitengrad),
+                    cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
+      distHaversine(cbind(T3_Schaltung_Werk_Laengengrad, T3_Schaltung_Werk_Breitengrad),
+                    cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad))
+    )),
     
-    # Distanz zwischen Einzelteilen und Schaltung-Werk
-    Dist_T1_Schaltung = distHaversine(cbind(T1_Schaltung_Werk_Laengengrad, T1_Schaltung_Werk_Breitengrad),
-                                      cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
-    Dist_T2_Schaltung = distHaversine(cbind(T2_Schaltung_Werk_Laengengrad, T2_Schaltung_Werk_Breitengrad),
-                                      cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
-    Dist_T3_Schaltung = distHaversine(cbind(T3_Schaltung_Werk_Laengengrad, T3_Schaltung_Werk_Breitengrad),
-                                      cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
+    # Distanz Komponentenwerk zu OEM
+    Dist_Komponenten = rowSums(cbind(
+      distHaversine(cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad),
+                    cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad)),
+      distHaversine(cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad),
+                    cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad))
+    )),
     
-    # Distanz zwischen Motor-Werk und Fahrzeug-Werk
-    Dist_Motor_Fahrzeug = distHaversine(cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad),
-                                        cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad)),
-    
-    # Distanz zwischen Schaltung-Werk und Fahrzeug-Werk
-    Dist_Schaltung_Fahrzeug = distHaversine(cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad),
-                                            cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad)),
-    
-    # Distanz zwischen Fahrzeug-Werk und Verteilerzentrum
-    Dist_Fahrzeug_Vertrieb = distHaversine(cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad),
-                                           cbind(Laengengrad_Landeshauptstadt, Breitengrad_Landeshauptstadt))
+    # Distanz OEM zu Verteilerzentrum
+    Dist_OEM_Vertrieb = distHaversine(cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad),
+                                      cbind(Laengengrad_Landeshauptstadt, Breitengrad_Landeshauptstadt)),
+    #Gesamtdistanz
+    Dist_Gesamt = rowSums(cbind(Dist_Teile, Dist_Komponenten, Dist_OEM_Vertrieb))
   )
 
 # Shiny app
