@@ -1,5 +1,5 @@
 # Liste der benötigten Pakete
-required_packages <- c("shiny", "leaflet", "readr","shinythemes","geosphere")
+required_packages <- c("shiny", "leaflet", "readr","shinythemes","geosphere","dplyr")
 
 # Überprüfen und installieren (falls notwendig)
 for (pkg in required_packages) {
@@ -31,8 +31,6 @@ Fahrzeug_Daten <- Fahrzeug_Daten %>%
     Dist_T2_Schaltung = distHaversine(cbind(T2_Schaltung_Werk_Laengengrad, T2_Schaltung_Werk_Breitengrad),
                                       cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
     Dist_T3_Schaltung = distHaversine(cbind(T3_Schaltung_Werk_Laengengrad, T3_Schaltung_Werk_Breitengrad),
-                                      cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
-    Dist_T4_Schaltung = distHaversine(cbind(T4_Schaltung_Werk_Laengengrad, T4_Schaltung_Werk_Breitengrad),
                                       cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
     
     # Distanz zwischen Motor-Werk und Fahrzeug-Werk
@@ -83,7 +81,7 @@ ui <- fluidPage(
     ),
     mainPanel(
       # Output Karte
-      leafletOutput("map")
+      leafletOutput("map"),
       tableOutput("table")
     )
   )
