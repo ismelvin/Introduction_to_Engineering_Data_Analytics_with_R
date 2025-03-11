@@ -17,6 +17,7 @@ Bevor allerdings mit den Schritten begonnen wird, wird das `tidyverse` Paket gel
 ```{r warning = FALSE, message = FALSE}
 # Lade Pakete
 library(tidyverse)
+library(geosphere)
 ```
 
 ### Filtern nach Fahrzeugen aus 2015
@@ -43,7 +44,7 @@ Fahrzeuge_Typ12 <- read_delim(path_Typ12, ";", col_names = TRUE)
 Fahrzeuge_Typ21 <- read_delim(path_Typ21, ",", col_names = TRUE)
 Fahrzeuge_Typ22 <- read_delim(path_Typ22, ";", col_names = TRUE)
 ```
-Damit ist der Import beendet und es werden zunächst die Dataframes betrachtet:
+Damit ist der Import beendet und es werden zunächst die Data Frames betrachtet:
 ```{r warning=FALSE}
 str(Fahrzeuge_Typ11, give.attr = FALSE)
 str(Fahrzeuge_Typ12, give.attr = FALSE)
@@ -80,7 +81,7 @@ calculateProductionDate <- function(df){
 ```
 Diese Funktionen werden nun auf die Data Frames angewendet:
 ```{r, warning=FALSE}
-# Wendet cleanDataFrames() auf die vier Data Frames an
+# Wendet cleanData Frames() auf die vier Data Frames an
 Fahrzeuge_Typ11 <- cleanDataFrames(Fahrzeuge_Typ11)
 Fahrzeuge_Typ12 <- cleanDataFrames(Fahrzeuge_Typ12)
 Fahrzeuge_Typ21 <- cleanDataFrames(Fahrzeuge_Typ21)
@@ -166,6 +167,7 @@ Fahrzeuge_Typ11_Bestandteile <- NULL
 Fahrzeuge_Typ12_Bestandteile <- NULL
 Fahrzeuge_Typ21_Bestandteile <- NULL
 Fahrzeuge_Typ22_Bestandteile <- NULL
+Bestandteile <- NULL
 ```
 Das Data Frame `Fahrzeuge` beinhaltet nun die Fahrzeug-ID von jedem Fahrzeug, welches in 2015 hergestellt wurde, sowie die dazugehörige Motor-ID und dazugehörige Schaltungs-ID.
 
@@ -184,7 +186,7 @@ Fahrzeug_Komponenten_Typ <- Fahrzeuge %>%
 
 # Definiert Spaltennamen für die Aufteilung der Spalte ID_Motor
 neue_spalten <- c("Komponententyp_Motor", "Hersteller", "Werk", "Serie")
-# Fügt dem Dataframe Fahrzeug_Komponenten_Typ die aufgeteilten Spalten von ID_Motor hinzu
+# Fügt dem Data Frame Fahrzeug_Komponenten_Typ die aufgeteilten Spalten von ID_Motor hinzu
 Fahrzeug_Komponenten_Typ <- Fahrzeug_Komponenten_Typ %>%
   separate("ID_Motor", sep = "-", into = neue_spalten) %>%
   # Entfernt die neuen Spalten Hersteller, Werk und Serie, da diese nicht benötigt werden
@@ -245,7 +247,7 @@ colnames(Bestandteile_K3AG2) <- new_col_names_schaltung
 colnames(Bestandteile_K3SG1) <- new_col_names_schaltung
 colnames(Bestandteile_K3SG2) <- new_col_names_schaltung
 
-# Fügt alle Dataframes zu einem zusammen.
+# Fügt alle Data Frames zu einem zusammen.
 Bestandteile_Motor <- union(Bestandteile_K1BE1, Bestandteile_K1BE2)
 Bestandteile_Motor <- union(Bestandteile_Motor, Bestandteile_K1DI1)
 Bestandteile_Motor <- union(Bestandteile_Motor, Bestandteile_K1DI2)
@@ -253,7 +255,7 @@ Bestandteile_Schaltung <- union(Bestandteile_K3AG1, Bestandteile_K3AG2)
 Bestandteile_Schaltung <- union(Bestandteile_Schaltung, Bestandteile_K3SG1)
 Bestandteile_Schaltung <- union(Bestandteile_Schaltung, Bestandteile_K3SG2)
 ```
-Diese Daten werden dann dem Hauptdataframe `Fahrzeuge` hinzugefügt.
+Diese Daten werden dann dem HauptData Frame `Fahrzeuge` hinzugefügt.
 ```{r message=FALSE, warning=FALSE}
 Fahrzeuge <- Fahrzeuge %>%
   left_join(Bestandteile_Motor, by = "ID_Motor")
@@ -264,7 +266,7 @@ Fahrzeuge$X1.y <- NULL
 ```
 Damit befinden sich in dem Data Frame `Fahrzeuge` die ID's von allen Fahrzeugen, welche in 2015 produziert wurden, sowie die ID's der verbauten Motoren und Schaltungen sowie derer Bestandteile.
 ```{r message=FALSE, warning=FALSE, include=FALSE}
-# Leert die Dataframes damit der Speicher freigegeben wird. Hat nichts mit dem Analyseprozess zu tun und taucht daher nicht in der html auf.
+# Leert die Data Frames damit der Speicher freigegeben wird. Hat nichts mit dem Analyseprozess zu tun und taucht daher nicht in der html auf.
 Bestandteile_Motor <- NULL
 Bestandteile_Schaltung <- NULL
 Bestandteile_K1BE1 <- NULL
@@ -275,9 +277,10 @@ Bestandteile_K3AG1 <- NULL
 Bestandteile_K3AG2 <- NULL
 Bestandteile_K3SG1 <- NULL
 Bestandteile_K3SG2 <- NULL
+Fahrzeug_Komponenten_Typ <- NULL
 ```
 
-### Zuordnen der Herstellungsorte
+### Zuordnen der Teile der Produktionskette
 In diesem Teilschritt werden allen Schritten in der Produktionskette bis zum Verteilerzentrum die Orte sowie die dazugehörigen Längen und Breiten gerade hinzugeordnet. Dabei werden hier die Werke und das Verteilerzentrum getrennt abgearbeitet.
 
 #### Standort der Werke
@@ -360,7 +363,7 @@ get_Werk <- function(x, y, z) {
   
   # Trennt die übergebene Spalte y in die neuen Spalten auf; z = TRUE führt dazu, dass y entfernt wird
   x <- x %>%
-    separate({{ y }}, sep = "-", into = neue_spalten, remove = z) %>%
+    separate(y, sep = "-", into = neue_spalten, remove = z) %>%
     # Entfernt Bauteil, Hersteller & Serie
     select(-all_of(neue_spalten[c(1, 2, 4)]))  
   return(x)
@@ -413,9 +416,126 @@ Fahrzeuge$T4_Motor_Werk <- NULL
 Fahrzeuge$T1_Schaltung_Werk <- NULL
 Fahrzeuge$T2_Schaltung_Werk <- NULL
 Fahrzeuge$T3_Schaltung_Werk <- NULL
+
+# Entfernt das Data Frame da es nicht mehr benötigt wird
+Werke <- NULL
 ```
 
 #### Standort der Verteilerzentren
+Nachdem die Standorte der Werke in das Data Frame `Fahrzeuge` eingetragen wurden, müssen nun noch die Verteilerzentren zugewiesen werden. Dafür werden zunächst die Daten der Zulassung und die Gemeinde Daten geladen.
+```{r warning=FALSE, message=FALSE}
+# Deklariere Pfade
+path_Zulassung <- file.path(getwd(), "Data", "Zulassungen", "Zulassungen_alle_Fahrzeuge.csv")
+path_Gemeinden <- file.path(getwd(), "Data", "Geodaten", "Geodaten_Gemeinden_v1.2_2017-08-22_TrR.csv")
+
+# Lade Datensatze in ihr eigenes Data Frame
+Zulassungen <- read_delim(path_Zulassung, ";", col_names = TRUE)
+Gemeinden <- read_delim(path_Gemeinden, ";", col_names = TRUE, locale = locale(decimal_mark = ","))
+```
+Dann wird zuerst über das Data Frame `Zulassungen` und die `Fahrzeug_ID` den Fahrzeugen die Gemeinde zugewiesen.
+```{r warning=FALSE}
+# Zulassungsorte werden hinzugefügt
+Fahrzeuge <- Fahrzeuge %>%
+  left_join(Zulassungen, by = c("ID_Fahrzeug" = "IDNummer"))
+
+# Nicht benötigte Spalten werden entfernt
+Fahrzeuge$...1 <- NULL
+Fahrzeuge$Zulassung <- NULL
+```
+Nachdem nun die Ortsnamen vorhanden sind, wird mit dem Data Frame `Gemeinden` die jeweilige Längen- und Breitengrade zugewiesen. Dies wird getan um anschließend das naheste Verteilerzentrum zu bestimmen.
+```{r warning=FALSE}
+# PLZ der Zulassungsorte werden hinzugefügt
+Fahrzeuge <- Fahrzeuge %>%
+  left_join(Gemeinden, by = c("Gemeinden" = "Gemeinde"))
+
+# Nicht benötigte Spalten werden entfernt
+Fahrzeuge$Zulassung <- NULL
+Fahrzeuge$X <- NULL
+Fahrzeuge$...1 <- NULL
+Fahrzeuge$Postleitzahl <- NULL
+Fahrzeuge$Gemeinden <- NULL
+
+# Spaltenname Postleitzahl wird zu PLZ_Zulassung geändert
+Fahrzeuge <- rename(Fahrzeuge, Zulassung_Breitengrad = Breitengrad, Zulassung_Laengengrad = Laengengrad)
+
+# Entferne Data Frames welche nicht mehr benötigt werden
+Zulassungen <- NULL
+Gemeinden <- NULL
+```
+Das Verteilerzentrum, von welchem aus das Fahrzeug an den Kunden geliefert wird befindet sich bekanntlicherweise in einer der Landeshauptstädten. Genau genommen in der am nahesten liegenden Landeshauptstadt. Um diese zu bestimmen, benötigen wir zunächst das Data Frame was die Informationen der Verteilzentren beinhaltet.
+```{r warning=FALSE}
+# Definiere die Spalten des neuen Data Frames
+Zentrum_ID = c(1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16)
+Landeshauptstaedte <- c("Stuttgart", "München", "Berlin", "Potzdam", "Bremen", "Hamburg", "Wiesbaden", "Schwerin", "Hannover", "Düsseldorf", "Mainz", "Saarbrücken", "Dresden", "Magdeburg", "Kiel", "Erfurt")
+Breitengrad_Landeshauptstadt <- c(48.77583158477472, 48.13472206859464, 52.52051947074332, 52.391189865333885, 53.07951432531723, 53.55315611224365, 50.077741516458964, 53.63495268897543, 52.375446085617185, 51.218989629792084, 49.99229307355018, 49.23726567094803, 51.05069746644963, 52.111602352503844, 54.32396850281631, 50.985885061128855)
+Laengengrad_Landeshauptstadt <- c(9.182945752807525, 11.575135845604134, 13.402751162366114, 13.064134216492919, 8.807689120008863, 9.999911552513826, 8.236678303273848, 11.394639459167713, 9.717867446131041, 6.789622783129996, 8.251454863053482, 7.000045648752701, 13.745117803668132, 11.605099388980966, 10.124301788351996, 11.02836768603545)
+
+# Erzuge das Data Frame
+Verteilerzentren <- data.frame(Zentrum_ID, Landeshauptstaedte, Breitengrad_Landeshauptstadt, Laengengrad_Landeshauptstadt)
+```
+Da diese Zuweisung für jedes Fahrzeug erfolgen muss, wird folgende Funktion deklariert.
+```{r}
+get_Verteilzentrum <- function(breitengrad, laengengrad, Zentren){
+  Zentren <- Zentren %>%
+    mutate(dist = distHaversine(cbind(Zentren$Laengengrad_Landeshauptstadt, Zentren$Breitengrad_Landeshauptstadt), cbind(laengengrad, breitengrad)))
+  shortest_dist = min(Zentren$dist)
+  Zentren <- Zentren %>% filter(dist == shortest_dist)
+  return(Zentren$Zentrum_ID)
+}
+
+Fahrzeuge <- Fahrzeuge %>%
+  mutate(Zentrum_ID = map2(Fahrzeuge$Zulassung_Breitengrad, Fahrzeuge$Zulassung_Laengengrad, get_Verteilzentrum, Zentren = Verteilerzentren))
+```
+Anschließend wird dann der ´Zentrum_ID´ der Ortsname, sowie Längen- und Breitengrad zugewiesen.
+```{r}
+Fahrzeuge$Zulassung_Laengengrad <- NULL
+Fahrzeuge$Zulassung_Breitengrad <- NULL
+
+Fahrzeuge$Zentrum_ID <- as.double(Fahrzeuge$Zentrum_ID)
+
+Fahrzeuge <- Fahrzeuge %>%
+  left_join(Verteilerzentren, by = "Zentrum_ID")
+```
+Und dann werden auch noch alle Distanzen berechnet
+```{r}
+Fahrzeuge <- Fahrzeuge %>%
+  mutate(
+    # Distanz zwischen Einzelteilen und Motor-Werk
+    Dist_T1_Motor = distHaversine(cbind(T1_Motor_Werk_Laengengrad, T1_Motor_Werk_Breitengrad),
+                                  cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
+    Dist_T2_Motor = distHaversine(cbind(T2_Motor_Werk_Laengengrad, T2_Motor_Werk_Breitengrad),
+                                  cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
+    Dist_T3_Motor = distHaversine(cbind(T3_Motor_Werk_Laengengrad, T3_Motor_Werk_Breitengrad),
+                                  cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
+    Dist_T4_Motor = distHaversine(cbind(T4_Motor_Werk_Laengengrad, T4_Motor_Werk_Breitengrad),
+                                  cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
+    
+    # Distanz zwischen Einzelteilen und Schaltung-Werk
+    Dist_T1_Schaltung = distHaversine(cbind(T1_Schaltung_Werk_Laengengrad, T1_Schaltung_Werk_Breitengrad),
+                                      cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
+    Dist_T2_Schaltung = distHaversine(cbind(T2_Schaltung_Werk_Laengengrad, T2_Schaltung_Werk_Breitengrad),
+                                      cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
+    Dist_T3_Schaltung = distHaversine(cbind(T3_Schaltung_Werk_Laengengrad, T3_Schaltung_Werk_Breitengrad),
+                                      cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
+    
+    # Distanz zwischen Motor-Werk und Fahrzeug-Werk
+    Dist_Motor_Fahrzeug = distHaversine(cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad),
+                                        cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad)),
+    
+    # Distanz zwischen Schaltung-Werk und Fahrzeug-Werk
+    Dist_Schaltung_Fahrzeug = distHaversine(cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad),
+                                            cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad)),
+    
+    # Distanz zwischen Fahrzeug-Werk und Verteilerzentrum
+    Dist_Fahrzeug_Vertrieb = distHaversine(cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad),
+                                           cbind(Laengengrad_Landeshauptstadt, Breitengrad_Landeshauptstadt))
+  )
+```
+Dieser Code ist zum Speichern des Datensatzes
+```{r eval=FALSE, include=FALSE}
+path_Finaler_Datensatz <- file.path(getwd(), "Finaler_Datensatz_Gruppe_14.csv")
+write_delim(Fahrzeuge, path_Finaler_Datensatz, delim = ";")
+```
 
 
 

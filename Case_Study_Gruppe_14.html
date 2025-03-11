@@ -360,22 +360,23 @@ Paeck, Gani Ipek, Diyap Büyükasik</h4>
 
 <div id="erstellen-des-datensatzes" class="section level2">
 <h2>Erstellen des Datensatzes</h2>
-<p>Bevor mit der Erstellung der Shiny App begonnen wurde, wurde zunächst
-die Datei <code>Finaler_Datensatz_Gruppe_14.csv</code> erstellt. Dieser
-Prozess wurde in vier Teilschritte unterteilt. Dabei handelt es sich um
+<p>Bevor die Shiny App erstellt wird, muss zunächst die Datei
+<code>Finaler_Datensatz_Gruppe_14.csv</code> geschafft werden. Dieser
+Prozess wird in vier Teilschritte unterteilt. Dabei handelt es sich um
 das <strong>Filtern nach Fahrzeugen aus 2015</strong>, dem
 <strong>Zuordnen der Komponenten</strong>, der <strong>Zuordnung der
 Komponentenbestandteile</strong> und abschließend dem <strong>Zuordnen
 der Herstellungsorte</strong>. In jedem dieser Schritte finden
 <em>Import</em>, <em>Tidy</em>, <em>Transformations</em> und auch simple
-<em>Visualize</em> Aktionen statt. Der Prozess wurde so aufgeteilt um
+<em>Visualize</em> Aktionen statt. Der Prozess wird so aufgeteilt, um
 den verbrauchten Arbeitsspeicher zu reduzieren und einen übersichtlichen
 Ablauf zu schaffen.</p>
-<p>Bevor allerdings mit den Schritten begonnen wird, wird das das
-<code>tidyverse</code> Paket geladen, welches Pakete mit Funktion für
+<p>Bevor allerdings mit den Schritten begonnen wird, wird das
+<code>tidyverse</code> Paket geladen, welches Pakete mit Funktionen für
 den gesamten Prozess beinhaltet.</p>
-<pre class="r"><code>#Lade Pakete
-library(tidyverse)</code></pre>
+<pre class="r"><code># Lade Pakete
+library(tidyverse)
+library(geosphere)</code></pre>
 <div id="filtern-nach-fahrzeugen-aus-2015" class="section level3">
 <h3>Filtern nach Fahrzeugen aus 2015</h3>
 <p>Als erstes müssen die für diesen Schritt benötigten Daten importiert
@@ -385,27 +386,27 @@ path_Typ11 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Fahrzeug&quot;, &quo
 path_Typ12 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Fahrzeug&quot;, &quot;Fahrzeuge_OEM1_Typ12.csv&quot;)
 path_Typ21 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Fahrzeug&quot;, &quot;Fahrzeuge_OEM2_Typ21.csv&quot;)
 path_Typ22 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Fahrzeug&quot;, &quot;Fahrzeuge_OEM2_Typ22.csv&quot;)</code></pre>
-<p>Dabei handelt es sich um alle Dateien welche Fahrzeuge beinhalten.
+<p>Dabei handelt es sich um alle Dateien, welche Fahrzeuge beinhalten.
 Die Funktion <code>file.path()</code> fügt die übergebene Strings zu
 einem einzigen String zusammen, wobei die einzelnen Strings durch
-<code>&quot;/&quot;</code> verbunden werden. Hier ein Beispiel anhand von
+<code>&quot;/&quot;</code> abgegrenzt werden. Hier ein Beispiel anhand von
 <code>path_Typ11</code>:</p>
 <pre><code>## [1] &quot;C:/User/.../Case_Study_Gruppe_14/Data/Fahrzeug/Fahrzeuge_OEM1_Typ11.csv&quot;</code></pre>
-<p>Den Begin <code>&quot;C:/User/.../Case_Study_Gruppe_14&quot;</code> des Pfades
-erhält die <code>file.path()</code> durch die Funktion
-<code>getwd()</code> (get working directory). Diese holt sich den Pfad
-zum Ordner in welchem sich diese Projekt befindet und kann daher von
-ausführendem Rechner zu einem anderen Variieren. Durch die kombinierte
-Verwendung von <code>file.path()</code> und <code>getwd()</code> lässt
-sich der Code auf jedem Rechner ausführen.</p>
-<p>Nachdem die Pfade deklariert wurden werden die vier Dateien geladen.
+<p>Den Begin des Pfades <code>&quot;C:/User/.../Case_Study_Gruppe_14&quot;</code>
+erhält <code>file.path()</code> durch die Funktion <code>getwd()</code>
+(get working directory). Diese holt sich den Pfad zum Ordner, in welchem
+sich dieses Projekt befindet, und kann daher von ausführendem Rechner zu
+einem anderen variieren. Durch die kombinierte Verwendung von
+<code>file.path()</code> und <code>getwd()</code> lässt sich also der
+Code auf jedem Rechner ausführen.</p>
+<p>Nach der Deklaration der vier Pfade werden die vier Dateien geladen.
 Dies geschieht mit der <code>read_delim()</code> Funktion.</p>
-<pre class="r"><code># Speichert die Dateien jeweils in ein eigenes Dataframe und behält die Spaltennamen
+<pre class="r"><code># Speichert die Dateien jeweils in ein eigenes Data Frame und behält die Spaltennamen
 Fahrzeuge_Typ11 &lt;- read_delim(path_Typ11, &quot;,&quot;, col_names = TRUE)
 Fahrzeuge_Typ12 &lt;- read_delim(path_Typ12, &quot;;&quot;, col_names = TRUE)
 Fahrzeuge_Typ21 &lt;- read_delim(path_Typ21, &quot;,&quot;, col_names = TRUE)
 Fahrzeuge_Typ22 &lt;- read_delim(path_Typ22, &quot;;&quot;, col_names = TRUE)</code></pre>
-<p>Damit ist der Import beendet und es werden zunächst die Dataframes
+<p>Damit ist der Import beendet und es werden zunächst die Data Frames
 betrachtet:</p>
 <pre class="r"><code>str(Fahrzeuge_Typ11, give.attr = FALSE)</code></pre>
 <pre><code>## spc_tbl_ [1,977,164 × 9] (S3: spec_tbl_df/tbl_df/tbl/data.frame)
@@ -453,23 +454,23 @@ betrachtet:</p>
 ##  $ Fehlerhaft_Fahrleistung         : num [1:306490] 18841 18841 0 0 0 ...
 ##  $ Produktionsdatum_Origin_01011970: num [1:306490] 14202 14202 14202 14203 14203 ...
 ##  $ origin                          : chr [1:306490] &quot;01-01-1970&quot; &quot;01-01-1970&quot; &quot;01-01-1970&quot; &quot;01-01-1970&quot; ...</code></pre>
-<p>Bei genauer Betrachtung fallen zwei Informationen auf. Die Erste ist
-das in den Dataframes <code>Fahrzeuge_Typ21</code> und
+<p>Bei genauer Betrachtung fallen zwei Informationen auf. Die erste ist,
+dass in den Data Frames <code>Fahrzeuge_Typ21</code> und
 <code>Fahrzeuge_Typ22</code> das Produnktionsdatum nicht wie in den
-anderen beiden Dataframes in einer eizelnen Spalte vorliegt sondern in
-Form von der Anzahl an Tage nach einem Origin-Datum welches sich in der
-Spalte <code>Origin</code> befindet. Zum Filtern muss also zunächst das
-Produktionsdatum berechnet werden. Die zweite Information ist ist das
-Abgesehen vom <code>Produktionsdatum</code> zum Filtern und der
-<code>ID_Fahrzeug</code> alle anderen Spalten irrelevant sind und daher
-entfernt werden können. Spalten welche theoretisch relevante
-Inforamtionen beinhalten wie die Werksnummer lassen sich aus der
-Fahrzeug-ID ableiten und müssen daher nicht gespeichert werdenEs werden
-also nun zuerst alle überflüssigen Spalten entfernt und ggf. das
+anderen beiden Data Frames in einer einzelnen Spalte vorliegt, sondern
+in Form von der Anzahl an Tage nach einem Origin-Datum, welches sich in
+der Spalte <code>Origin</code> befindet. Zum Filtern muss also zunächst
+das Produktionsdatum berechnet werden. Die zweite Information ist, dass
+– abgesehen vom <code>Produktionsdatum</code> zum Filtern und der
+<code>ID_Fahrzeug</code> – alle anderen Spalten irrelevant sind und
+daher entfernt werden können. Spalten, welche theoretisch relevante
+Informationen wie die Werksnummer beinhalten, lassen sich aus der
+Fahrzeug-ID ableiten und müssen daher nicht gespeichert werden. Es
+werden also nun zuerst alle überflüssigen Spalten entfernt und ggf. das
 Produktionsdatum erstellt. Dies geschieht mit diesen beiden
 Funktionen:</p>
 <pre class="r"><code>  cleanDataFrames &lt;- function(df){
-      # Setzt die jeweilige Spalte des übergebenen Dataframe auf NULL und löscht es damit effizient
+      # Setzt die jeweilige Spalte des übergebenen Data Frames auf NULL und löscht es damit effizient
       df$...1 &lt;- NULL
       df$X1 &lt;- NULL
       df$Herstellernummer &lt;- NULL
@@ -484,21 +485,21 @@ Funktionen:</p>
       # Erstellt eine neue Spalte mit dem Produktionsdatum in Form &quot;DD-MM-YYYY&quot; indem
       # die Anzahl der Tage auf das Origin-Datum addiert werden.
       mutate(Produktionsdatum = dmy(df$origin) + days(df$Produktionsdatum_Origin_01011970)) %&gt;%
-        # Anschließend werden alle Fahrzeuge aussortiert welche nicht in 2015 hergestellt wurden.
+        # Anschließend werden alle Fahrzeuge aussortiert, welche nicht in 2015 hergestellt wurden.
         filter(year(Produktionsdatum) == 2015)
     New_df$Produktionsdatum_Origin_01011970 &lt;- NULL
     New_df$origin &lt;- NULL
     New_df$Produktionsdatum &lt;- NULL
     return(New_df)
 }</code></pre>
-<p>Diese Funktionen werden nun auf die Dataframes angewendet:</p>
-<pre class="r"><code># Wendet cleanDataFrames() auf die vier Dataframes an
+<p>Diese Funktionen werden nun auf die Data Frames angewendet:</p>
+<pre class="r"><code># Wendet cleanData Frames() auf die vier Data Frames an
 Fahrzeuge_Typ11 &lt;- cleanDataFrames(Fahrzeuge_Typ11)
 Fahrzeuge_Typ12 &lt;- cleanDataFrames(Fahrzeuge_Typ12)
 Fahrzeuge_Typ21 &lt;- cleanDataFrames(Fahrzeuge_Typ21)
 Fahrzeuge_Typ22 &lt;- cleanDataFrames(Fahrzeuge_Typ22)
 
-# Filtert nach Fahrzeugen welche in 2015 hergestellt wurden
+# Filtert nach Fahrzeugen, welche in 2015 hergestellt wurden
 Fahrzeuge_Typ11 &lt;- Fahrzeuge_Typ11 %&gt;%
   filter(year(Produktionsdatum) == 2015)
 Fahrzeuge_Typ12 &lt;- Fahrzeuge_Typ12 %&gt;%
@@ -511,33 +512,33 @@ Fahrzeuge_Typ11$Produktionsdatum &lt;- NULL
 Fahrzeuge_Typ12$Produktionsdatum &lt;- NULL</code></pre>
 <p>Anschließend werden diese vier Datensätze zu einem zusammengefasst.
 Durch die Verwendung der <code>union()</code> Funktion werden auch
-Duplikate entfernt. DIe vier Dataframes werden danach entfernt um den
-Speicher wieder Freizugeben.</p>
-<pre class="r"><code># Fügt die vier Dataframes zu einem zusammen
+Duplikate entfernt. Die vier Data Frames werden danach entfernt, um den
+Speicher wieder freizugeben.</p>
+<pre class="r"><code># Fügt die vier Data Frames zu einem zusammen
 Fahrzeuge &lt;- union(Fahrzeuge_Typ11, Fahrzeuge_Typ12) 
 Fahrzeuge &lt;- union(Fahrzeuge, Fahrzeuge_Typ21)
 Fahrzeuge &lt;- union(Fahrzeuge, Fahrzeuge_Typ22)</code></pre>
-<p>Das Dataframe <code>Fahrzeuge</code> beinhaltet nun die Fahrzeug-ID
-von jedem Fahrzeug welches in 2015 hergestellt wurde.</p>
+<p>Das Data Frame <code>Fahrzeuge</code> beinhaltet nun die Fahrzeug-ID
+von jedem Fahrzeug, welches in 2015 hergestellt wurde.</p>
 </div>
 <div id="zuordnen-der-komponenten" class="section level3">
 <h3>Zuordnen der Komponenten</h3>
 <p>In diesem Schritt müssen erneut Dateien importiert werden. Dafür
-werden die Pfade nach denselben Prinzip wie im ersten Schritt deklariert
-und anschließend die Dateien jeweil in ein eigenes Dataframe
+werden die Pfade nach demselben Prinzip wie im ersten Schritt deklariert
+und anschließend die Dateien jeweils in ein eigenes Data Frame
 geladen.</p>
 <pre class="r"><code># Deklarierung der Pfade
-path_Bestanteile_Typ11 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Fahrzeug&quot;, &quot;Bestandteile_Fahrzeuge_OEM1_Typ11.csv&quot;)
-path_Bestanteile_Typ12 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Fahrzeug&quot;, &quot;Bestandteile_Fahrzeuge_OEM1_Typ12.csv&quot;)
-path_Bestanteile_Typ21 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Fahrzeug&quot;, &quot;Bestandteile_Fahrzeuge_OEM2_Typ21.csv&quot;)
-path_Bestanteile_Typ22 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Fahrzeug&quot;, &quot;Bestandteile_Fahrzeuge_OEM2_Typ22.csv&quot;)
+path_Bestandteile_Typ11 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Fahrzeug&quot;, &quot;Bestandteile_Fahrzeuge_OEM1_Typ11.csv&quot;)
+path_Bestandteile_Typ12 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Fahrzeug&quot;, &quot;Bestandteile_Fahrzeuge_OEM1_Typ12.csv&quot;)
+path_Bestandteile_Typ21 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Fahrzeug&quot;, &quot;Bestandteile_Fahrzeuge_OEM2_Typ21.csv&quot;)
+path_Bestandteile_Typ22 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Fahrzeug&quot;, &quot;Bestandteile_Fahrzeuge_OEM2_Typ22.csv&quot;)
 
-# Speichert die Dateien jeweils in ein eigenes Dataframe und behält die Spaltennamen
-Fahrzeuge_Typ11_Bestandteile &lt;- read_delim(path_Bestanteile_Typ11, &quot;;&quot;, col_names = TRUE)
-Fahrzeuge_Typ12_Bestandteile &lt;- read_delim(path_Bestanteile_Typ12, &quot;;&quot;, col_names = TRUE)
-Fahrzeuge_Typ21_Bestandteile &lt;- read_delim(path_Bestanteile_Typ21, &quot;;&quot;, col_names = TRUE)
-Fahrzeuge_Typ22_Bestandteile &lt;- read_delim(path_Bestanteile_Typ22, &quot;;&quot;, col_names = TRUE)</code></pre>
-<p>Damit ist der Import beendet und es werden zunächst die Dataframes
+# Speichert die Dateien jeweils in ein eigenes Data Frame und behält die Spaltennamen
+Fahrzeuge_Typ11_Bestandteile &lt;- read_delim(path_Bestandteile_Typ11, &quot;;&quot;, col_names = TRUE)
+Fahrzeuge_Typ12_Bestandteile &lt;- read_delim(path_Bestandteile_Typ12, &quot;;&quot;, col_names = TRUE)
+Fahrzeuge_Typ21_Bestandteile &lt;- read_delim(path_Bestandteile_Typ21, &quot;;&quot;, col_names = TRUE)
+Fahrzeuge_Typ22_Bestandteile &lt;- read_delim(path_Bestandteile_Typ22, &quot;;&quot;, col_names = TRUE)</code></pre>
+<p>Damit ist der Import beendet und es werden zunächst die Data Frames
 betrachtet:</p>
 <pre class="r"><code>str(Fahrzeuge_Typ11_Bestandteile, give.attr = FALSE)</code></pre>
 <pre><code>## spc_tbl_ [1,977,164 × 6] (S3: spec_tbl_df/tbl_df/tbl/data.frame)
@@ -573,75 +574,76 @@ betrachtet:</p>
 ##  $ ID_Fahrzeug  : chr [1:306490] &quot;22-2-21-1&quot; &quot;22-2-21-2&quot; &quot;22-2-21-3&quot; &quot;22-2-21-4&quot; ...</code></pre>
 <pre class="r"><code># Ändert den ersten Spaltennamen X1 zu ...1 damit es für alle DF einheitlich ist
 Fahrzeuge_Typ22_Bestandteile &lt;- rename(Fahrzeuge_Typ22_Bestandteile, ...1 = X1)</code></pre>
-<p>Nun werden alle unnötigen Spalten entfernt, dafür wird folgende
-Funktion deklariert:</p>
+<p>Nun wird für die Entfernung aller unnötigen Spalten folgende Funktion
+deklariert:</p>
 <pre class="r"><code>removeCol &lt;- function(df){
-  # Setze die jeweiligen Spalten auf NULL
+  # Setzt die jeweiligen Spalten auf NULL
   df$...1 &lt;- NULL
   df$ID_Karosserie &lt;- NULL
   df$ID_Sitze &lt;- NULL
   return(df)
 }
 
-# Wende nun removeCol() auf die Dataframes an
+# Wendet nun removeCol() auf die Data Frames an
 Fahrzeuge_Typ11_Bestandteile &lt;- removeCol(Fahrzeuge_Typ11_Bestandteile)
 Fahrzeuge_Typ12_Bestandteile &lt;- removeCol(Fahrzeuge_Typ12_Bestandteile)
 Fahrzeuge_Typ21_Bestandteile &lt;- removeCol(Fahrzeuge_Typ21_Bestandteile)
 Fahrzeuge_Typ22_Bestandteile &lt;- removeCol(Fahrzeuge_Typ22_Bestandteile)</code></pre>
-<p>Anschließend werden diese Dataframes zu einem zusammengefügt und die
-Daten per <code>left_join()</code> den Fahrzeugen aus dem Dataframe
-<code>Fahrzeuge</code></p>
+<p>Anschließend werden diese Data Frames zu einem zusammengefügt und die
+Daten per <code>left_join()</code> den Fahrzeugen aus dem Data Frame
+<code>Fahrzeuge</code> zugeordnet.</p>
 <pre class="r"><code>Bestandteile &lt;- union(Fahrzeuge_Typ11_Bestandteile, Fahrzeuge_Typ12_Bestandteile) 
 Bestandteile &lt;- union(Bestandteile, Fahrzeuge_Typ21_Bestandteile)
 Bestandteile &lt;- union(Bestandteile, Fahrzeuge_Typ22_Bestandteile)
 
-# Ordne die Komponenten den Fahrzeugen zu
+# Ordnet die Komponenten den Fahrzeugen zu
 Fahrzeuge &lt;- left_join(Fahrzeuge, Bestandteile, by = &quot;ID_Fahrzeug&quot;)
 Fahrzeuge_Typ11_Bestandteile &lt;- NULL
 Fahrzeuge_Typ12_Bestandteile &lt;- NULL
 Fahrzeuge_Typ21_Bestandteile &lt;- NULL
-Fahrzeuge_Typ22_Bestandteile &lt;- NULL</code></pre>
-<p>Das Dataframe <code>Fahrzeuge</code> beinhaltet nun die Fahrzeug-ID
-von jedem Fahrzeug welches in 2015 hergestellt wurde, sowie die
+Fahrzeuge_Typ22_Bestandteile &lt;- NULL
+Bestandteile &lt;- NULL</code></pre>
+<p>Das Data Frame <code>Fahrzeuge</code> beinhaltet nun die Fahrzeug-ID
+von jedem Fahrzeug, welches in 2015 hergestellt wurde, sowie die
 dazugehörige Motor-ID und dazugehörige Schaltungs-ID.</p>
 </div>
 <div id="zuordnung-der-komponentenbestandteile" class="section level3">
 <h3>Zuordnung der Komponentenbestandteile</h3>
-<p>Jetzt befinden sich im Dataframe die Fahrzeug-ID, Motor-ID und
-Schaltungs-ID aller Fahrzeuge die in 2015 hergestellt wurde. Jetzt
+<p>Jetzt befinden sich in dem Data Frame die Fahrzeug-ID, Motor-ID und
+Schaltungs-ID aller Fahrzeuge, die in 2015 hergestellt wurden. Jetzt
 müssen dem Motor und der Schaltung die jeweiligen Bestandteile zu
 gewiesen werden. Die Datensätze dafür müssen erst noch importiert
-werden. Da es 16 potentiell relevante Dateien gibt ist es Sinnvoll den
-bisher erstellten Datensatz zu betrachten um möglich Daten
+werden. Da es 16 potentiell relevante Dateien gibt, ist es sinnvoll, den
+bisher erstellten Datensatz zu betrachten, um mögliche Daten
 auszuschließen.</p>
 <pre class="r"><code># Definiert Spaltennamen für die Aufteilung der Spalte ID_Schaltung
 neue_spalten &lt;- c(&quot;Komponententyp_Schaltung&quot;, &quot;Hersteller&quot;, &quot;Werk&quot;, &quot;Serie&quot;)
-# Erstelle neue Dataframe Fahrzeug_Komponenten_Typ aus Fahrzeuge wobei die Spalte ID_Schaltung in vier neue Aufgeteilt wird
+# Erstellt neues Data Frame Fahrzeug_Komponenten_Typ aus Fahrzeuge, wobei die Spalte ID_Schaltung in vier neue aufgeteilt wird
 Fahrzeug_Komponenten_Typ &lt;- Fahrzeuge %&gt;%
   separate(&quot;ID_Schaltung&quot;, sep = &quot;-&quot;, into = neue_spalten) %&gt;%
-  # Entfernt die neuen Spalten Hersteller, Werk und Serie da diese nicht benötigt werden
+  # Entfernt die neuen Spalten Hersteller, Werk und Serie, da diese nicht benötigt werden
     select(-all_of(neue_spalten[c(2, 3, 4)]))
 
 # Definiert Spaltennamen für die Aufteilung der Spalte ID_Motor
 neue_spalten &lt;- c(&quot;Komponententyp_Motor&quot;, &quot;Hersteller&quot;, &quot;Werk&quot;, &quot;Serie&quot;)
-# Fügt dem Dataframe Fahrzeug_Komponenten_Typ die Aufgeteilten Spalten von ID_Motor hinzu
+# Fügt dem Data Frame Fahrzeug_Komponenten_Typ die aufgeteilten Spalten von ID_Motor hinzu
 Fahrzeug_Komponenten_Typ &lt;- Fahrzeug_Komponenten_Typ %&gt;%
   separate(&quot;ID_Motor&quot;, sep = &quot;-&quot;, into = neue_spalten) %&gt;%
-  # Entfernt die neuen Spalten Hersteller, Werk und Serie da diese nicht benötigt werden
+  # Entfernt die neuen Spalten Hersteller, Werk und Serie, da diese nicht benötigt werden
     select(-all_of(neue_spalten[c(2, 3, 4)]))
 
-# Erzeuge jeweils für den Motor und die Schaltung einen Barplot
+# Erzeugt jeweils für den Motor und die Schaltung einen Barplot
 ggplot(Fahrzeug_Komponenten_Typ, aes(x = Komponententyp_Motor)) + geom_bar()</code></pre>
 <p><img role="img" src="data:image/png;base64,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" width="672" /></p>
 <pre class="r"><code>ggplot(Fahrzeug_Komponenten_Typ, aes(x = Komponententyp_Schaltung)) + geom_bar()</code></pre>
 <p><img role="img" src="data:image/png;base64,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" width="672" /></p>
-<p>Aus diesen Barplots lässt sich ablesen das für den Motor nur die
+<p>Aus diesen Barplots lässt sich ablesen, dass für den Motor nur die
 Dateien für die Komponenten <code>K1BE1</code>, <code>K1BE2</code>,
 <code>K1DI1</code> und <code>K1DI2</code> und für die Schaltung
 <code>K3AG1</code>, <code>K3AG2</code>, <code>K3SG1</code> und
-<code>K3SG2</code>. Es müssen statt allen 16 Dateien folglich nur diese
-acht Dateien geladen werden.</p>
-<pre class="r"><code># Deklariere Pfade
+<code>K3SG2</code> benötigt werden. Es müssen statt allen 16 Dateien
+folglich nur diese acht Dateien geladen werden.</p>
+<pre class="r"><code># Deklarierung der Pfade
 path_Komponente_K1BE1 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Komponente&quot;, &quot;Bestandteile_Komponente_K1BE1.csv&quot;)
 path_Komponente_K1BE2 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Komponente&quot;, &quot;Bestandteile_Komponente_K1BE2.csv&quot;)
 path_Komponente_K1DI1 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Komponente&quot;, &quot;Bestandteile_Komponente_K1DI1.csv&quot;)
@@ -651,7 +653,7 @@ path_Komponente_K3AG2 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Komponent
 path_Komponente_K3SG1 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Komponente&quot;, &quot;Bestandteile_Komponente_K3SG1.csv&quot;)
 path_Komponente_K3SG2 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Komponente&quot;, &quot;Bestandteile_Komponente_K3SG2.csv&quot;)
 
-# Speichere die Datensätze in ein jeweils einzelnes Dataframe
+# Speichert die Datensätze in ein jeweils einzelnes Data Frame
 Bestandteile_K1BE1 &lt;- read_delim(path_Komponente_K1BE1, &quot;;&quot;, col_names = TRUE)
 Bestandteile_K1BE2 &lt;- read_delim(path_Komponente_K1BE2, &quot;;&quot;, col_names = TRUE)
 Bestandteile_K1DI1 &lt;- read_delim(path_Komponente_K1DI1, &quot;;&quot;, col_names = TRUE)
@@ -660,7 +662,7 @@ Bestandteile_K3AG1 &lt;- read_delim(path_Komponente_K3AG1, &quot;;&quot;, col_na
 Bestandteile_K3AG2 &lt;- read_delim(path_Komponente_K3AG2, &quot;;&quot;, col_names = TRUE)
 Bestandteile_K3SG1 &lt;- read_delim(path_Komponente_K3SG1, &quot;;&quot;, col_names = TRUE)
 Bestandteile_K3SG2 &lt;- read_delim(path_Komponente_K3SG2, &quot;;&quot;, col_names = TRUE)</code></pre>
-<p>Nun werden die neuen Dataframes wie in den Schritten zuvor zunächst
+<p>Nun werden die neuen Data Frames wie in den Schritten zuvor zunächst
 betrachtet.</p>
 <pre class="r"><code>str(Bestandteile_K1BE1, give.attr = FALSE)</code></pre>
 <pre><code>## spc_tbl_ [1,192,630 × 6] (S3: spec_tbl_df/tbl_df/tbl/data.frame)
@@ -722,20 +724,20 @@ betrachtet.</p>
 ##  $ ID_T22  : chr [1:655075] &quot;22-206-2061-105&quot; &quot;22-205-2051-315&quot; &quot;22-205-2051-265&quot; &quot;22-206-2061-265&quot; ...
 ##  $ ID_T26  : chr [1:655075] &quot;26-206-2062-1&quot; &quot;26-206-2062-2&quot; &quot;26-206-2062-3&quot; &quot;26-206-2062-4&quot; ...
 ##  $ ID_K3SG2: chr [1:655075] &quot;K3SG2-105-1051-1&quot; &quot;K3SG2-105-1051-2&quot; &quot;K3SG2-105-1051-3&quot; &quot;K3SG2-105-1051-4&quot; ...</code></pre>
-<p>Damit lässt sich erkennen das alle K1 Dateien vier
+<p>Damit lässt sich erkennen, dass alle K1 Dateien vier
 Bestandsteilspalten haben und die K3 Dateien alle drei
 Bestandsteilspalten haben. Allerdings unterscheiden sich die Namen der
 Spalten, wodurch das Anwenden der <code>union()</code> Funktion erstmal
 nicht funktioniert. Deshalb werden nun die Spalten neu benannt. Dies hat
-keinen Einfluss auf die Daten in den Spalten selbst und da die
-Teilnummer aus der ID innerhalb der Spalte ablesen lässt gibt es auch
-keine Informationsverlust. Anschließend lassen sich dann zwei Dataframes
-mit der <code>union()</code> Funktion erstellen.</p>
+keinen Einfluss auf die Daten in den Spalten selbst und da sich die
+Teilnummer aus der ID innerhalb der Spalte ablesen lässt, gibt es auch
+keinen Informationsverlust. Anschließend lassen sich dann die zwei Data
+Frames mit der <code>union()</code> Funktion zusammenfügen .</p>
 <pre class="r"><code># Definiert neue Spaltennamen zum Anwenden der union()-Funktion
 new_col_names_schaltung &lt;- c(&quot;X1&quot;, &quot;T1_Schaltung&quot;, &quot;T2_Schaltung&quot;, &quot;T3_Schaltung&quot;, &quot;ID_Schaltung&quot;)
 new_col_names_motor &lt;- c(&quot;X1&quot;, &quot;T1_Motor&quot;, &quot;T2_Motor&quot;, &quot;T3_Motor&quot;, &quot;T4_Motor&quot;, &quot;ID_Motor&quot;)
 
-# Weist den Dataframes neue Spaltennamen zu
+# Weist den Data Frames neue Spaltennamen zu
 colnames(Bestandteile_K1BE1) &lt;- new_col_names_motor
 colnames(Bestandteile_K1BE2) &lt;- new_col_names_motor
 colnames(Bestandteile_K1DI1) &lt;- new_col_names_motor
@@ -745,14 +747,14 @@ colnames(Bestandteile_K3AG2) &lt;- new_col_names_schaltung
 colnames(Bestandteile_K3SG1) &lt;- new_col_names_schaltung
 colnames(Bestandteile_K3SG2) &lt;- new_col_names_schaltung
 
-# Fügt alle Dataframes zu einem zusammen.
+# Fügt alle Data Frames zu einem zusammen.
 Bestandteile_Motor &lt;- union(Bestandteile_K1BE1, Bestandteile_K1BE2)
 Bestandteile_Motor &lt;- union(Bestandteile_Motor, Bestandteile_K1DI1)
 Bestandteile_Motor &lt;- union(Bestandteile_Motor, Bestandteile_K1DI2)
 Bestandteile_Schaltung &lt;- union(Bestandteile_K3AG1, Bestandteile_K3AG2)
 Bestandteile_Schaltung &lt;- union(Bestandteile_Schaltung, Bestandteile_K3SG1)
 Bestandteile_Schaltung &lt;- union(Bestandteile_Schaltung, Bestandteile_K3SG2)</code></pre>
-<p>Diese Daten werden dann dem Hauptdataframe <code>Fahrzeuge</code>
+<p>Diese Daten werden dann dem HauptData Frame <code>Fahrzeuge</code>
 hinzugefügt.</p>
 <pre class="r"><code>Fahrzeuge &lt;- Fahrzeuge %&gt;%
   left_join(Bestandteile_Motor, by = &quot;ID_Motor&quot;)
@@ -760,31 +762,31 @@ Fahrzeuge &lt;- Fahrzeuge %&gt;%
   left_join(Bestandteile_Schaltung, by = &quot;ID_Schaltung&quot;)
 Fahrzeuge$X1.x &lt;- NULL
 Fahrzeuge$X1.y &lt;- NULL</code></pre>
-<p>Damit befinden sich in dem Dataframe <code>Fahrzeuge</code> die ID’s
-von allen Fahrzeugen welche in 2015 prodoziert wurden, sowie die ID’s
-der verbauten Motoren und Schaltungen sowie derer Bestanteile.</p>
+<p>Damit befinden sich in dem Data Frame <code>Fahrzeuge</code> die ID’s
+von allen Fahrzeugen, welche in 2015 produziert wurden, sowie die ID’s
+der verbauten Motoren und Schaltungen sowie derer Bestandteile.</p>
 </div>
-<div id="zuordnen-der-herstellungsorte" class="section level3">
-<h3>Zuordnen der Herstellungsorte</h3>
+<div id="zuordnen-der-teile-der-produktionskette" class="section level3">
+<h3>Zuordnen der Teile der Produktionskette</h3>
 <p>In diesem Teilschritt werden allen Schritten in der Produktionskette
-bis zum Verteilerzentrum die Orte, sowie die dazugehörigen Längen und
+bis zum Verteilerzentrum die Orte sowie die dazugehörigen Längen und
 Breiten gerade hinzugeordnet. Dabei werden hier die Werke und das
 Verteilerzentrum getrennt abgearbeitet.</p>
 <div id="standort-der-werke" class="section level4">
 <h4>Standort der Werke</h4>
 <p>Zunächst werden die Dateien geladen, welche die Informationen der
 verschiedenen Werke beinhalten.</p>
-<pre class="r"><code># Deklariere Pfade
+<pre class="r"><code># Deklarierung der Pfade
 path_Werke_OEM &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Geodaten&quot;, &quot;OEM_Werke_2017-07-04_TrR.csv&quot;)
 path_Werke_Tier1 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Geodaten&quot;, &quot;Tier1_Werke_2017-07-11_v1.2_TrR.csv&quot;)
 path_Werke_Tier2 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Geodaten&quot;, &quot;Tier2_Werke_2017-07-11_v1.2_TrR.csv&quot;)
 
-# Lade Datein in ein jeweils eigenes Dataframe
-# &quot;ISO-8859-1&quot; wird hier im encoding statt UTF-8 verwendet, da sonst der Dezimalpunkt bei Längen- und Breitengrad verloren geht
+# Dateien in ein jeweils eigenes Data Frame laden
+# &quot;ISO-8859-1&quot; wird hier im Encoding statt UTF-8 verwendet, da sonst der Dezimalpunkt bei Längen- und Breitengrad verloren geht
 OEM_Werke &lt;- read_delim(path_Werke_OEM, &quot;;&quot;, col_names = TRUE,locale = locale(encoding = &quot;ISO-8859-1&quot;))
 Tier1_Werke &lt;- read_delim(path_Werke_Tier1, &quot;;&quot;, col_names = TRUE, locale = locale(encoding = &quot;ISO-8859-1&quot;))
 Tier2_Werke &lt;- read_delim(path_Werke_Tier2, &quot;;&quot;, col_names = TRUE, locale = locale(encoding = &quot;ISO-8859-1&quot;))</code></pre>
-<p>Zu weiteren Verwendung werden diese Dataframes erstmal
+<p>Zur weiteren Verwendung werden diese Data Frames erstmal
 betrachtet.</p>
 <pre class="r"><code>summary(OEM_Werke)</code></pre>
 <pre><code>##       PLZ            ORT                Werk            Breitengrad   
@@ -847,25 +849,25 @@ betrachtet.</p>
 ##                                                             
 ##                                                             
 ## </code></pre>
-<p>Während das Dataframe <code>OEM_Werke</code> sauber ist, gibt es bei
-den Dataframes <code>Tier1_Werke</code> leere Zeilen und bei
+<p>Während das Data Frame <code>OEM_Werke</code> sauber ist, gibt es bei
+den Data Frames <code>Tier1_Werke</code> leere Zeilen und bei
 <code>Tier2_Werke</code> einige komplett leere Spalten. Dies muss vor
-der weitere Bearbeitung zu erst bereinigt werden. Dafür werden zunächst
+der weiteren Bearbeitung zuerst bereinigt werden. Dafür werden zunächst
 die Spaltennamen geändert, damit die Umlaute entfernt werden und die
 Daten sinnvoll gesäubert werden können. Zudem treten in manchen
-Spaltennamen unnötige Leerzeichen auf. Diese werden entfernt um später
-die drei Dataframes zu einem zusammenzufügen. Außerdem handelt es sich
-bei den Einträgen der Spalte <em>Werk</em> des Dataframe
+Spaltennamen unnötige Leerzeichen auf. Diese werden entfernt, um später
+die drei Data Frames zu einem zusammenzufügen. Außerdem handelt es sich
+bei den Einträgen der Spalte <em>Werk</em> des Data Frames
 <code>OEM_Werke</code> um <em>character</em> und nicht
-<em>numerics</em>, da sich vor der Zahl jeweils noch der der Buchstabe
-“O” befindet. Damit sich die Dataframes später zusammenfügen lassen,
-müssen die Spalten den selben Variablentypen besitzen, weshalb hier der
+<em>numerics</em>, da sich vor der Zahl jeweils noch der Buchstabe “O”
+befindet. Damit sich die Data Frames später zusammenfügen lassen, müssen
+die Spalten denselben Variablentypen besitzen, weshalb hier der
 Buchstabe “O” aus den Einträgen entfernt wird und in den anderen beiden
-Dataframes der Spalteninhalt zu <em>character</em> umgewandelt wird. Die
-Wahl diese Lösungsansatzes hat einen weiteren Grund da die “O” auch
-nicht in der Werknummer innerhalb der <code>Fahrzeug-ID</code> auftritt
-und die Fahrzeug-ID als <em>character</em> gespeichert ist.</p>
-<pre class="r"><code># Entfernt den Umlaut aus dem Spaltennamen in dem ein neuer zugewiesen wird
+Data Frames der Spalteninhalt zu <em>character</em> umgewandelt wird.
+Die Wahl dieses Lösungsansatzes hat einen weiteren Grund, da das “O”
+auch nicht in der Werknummer innerhalb der <code>Fahrzeug-ID</code>
+auftritt und die Fahrzeug-ID als <em>character</em> gespeichert ist.</p>
+<pre class="r"><code># Entfernt den Umlaut aus dem Spaltennamen, indem ein neuer zugewiesen wird
 colnames(Tier1_Werke)[5] &lt;- &quot;Laengengrad&quot;
 colnames(Tier2_Werke)[5] &lt;- &quot;Laengengrad&quot;
 colnames(OEM_Werke)[5] &lt;- &quot;Laengengrad&quot;
@@ -875,21 +877,20 @@ colnames(Tier1_Werke) &lt;- gsub(&quot; &quot;, &quot;&quot;, colnames(Tier1_Wer
 colnames(Tier2_Werke) &lt;- gsub(&quot; &quot;, &quot;&quot;, colnames(Tier2_Werke))
 colnames(OEM_Werke) &lt;- gsub(&quot; &quot;, &quot;&quot;, colnames(OEM_Werke))
 
-# Entfernt den Buchstaben &quot;O&quot; aus der Spalte &quot;Werk&quot; des Dataframe &quot;OEM_Werke&quot; und wandelt die Spalte &quot;Werk&quot; in &quot;Tier1_Werke&quot; und &quot;Tier1_Werke&quot; in character um
+# Entfernt den Buchstaben &quot;O&quot; aus der Spalte &quot;Werk&quot; des Data Frames &quot;OEM_Werke&quot; und wandelt die Spalte &quot;Werk&quot; in &quot;Tier1_Werke&quot; und &quot;Tier2_Werke&quot; in character um
 OEM_Werke$Werk &lt;- gsub(&quot;O&quot;, &quot;&quot;, OEM_Werke$Werk)
 Tier1_Werke$Werk &lt;- as.character(Tier1_Werke$Werk)
 Tier2_Werke$Werk &lt;- as.character(Tier2_Werke$Werk)</code></pre>
-<p>Zu erst wird <code>Tier2_Werke</code> gesäubert, da das entfernen von
-Spalten welche nur <em>Na</em> als Eintrag besitzen leicht zu entfernen
-sind.</p>
-<pre class="r"><code># Dieser Code entfernt alle Spalten des Dataframes, welche nur NA beinhalten
+<p>Zuerst wird <code>Tier2_Werke</code> gesäubert, da Spalten, die nur
+<em>Na</em> als Eintrag besitzen, leicht zu entfernen sind.</p>
+<pre class="r"><code># Entfernt alle Spalten des Data Frames, welche nur NA beinhalten
 Tier2_Werke &lt;- Tier2_Werke %&gt;%
   select(where(~ !all(is.na(.))))</code></pre>
-<p>Ähnlich lassen sich auch alle Zeilen entfernen, welche nur aus NA
-bestehen. Wird allerdings die Zusammenfassung erneut betrachtet fällt
-auf das es ein Werk gibt zu welchem kein Längen- und Breitengrad
-vorhanden ist. Da ist es zunächst interessant zu sehen um welches Werk
-es sich dort handelt.</p>
+<p>Ähnlich lassen sich auch alle Zeilen entfernen, welche nur aus
+<em>NA</em> bestehen. Wird allerdings die Zusammenfassung erneut
+betrachtet, fällt auf, dass es ein Werk gibt, zu welchem kein Längen-
+und Breitengrad vorliegt. In diesem Fall ist es zunächst relevant, zu
+klären, um welches Werk es sich handelt.</p>
 <pre class="r"><code># Zur Betrachtung des Werks ohne Breiten- und Längengrad
 Werk_ohne_Information &lt;- Tier1_Werke %&gt;% filter(is.na(Breitengrad) &amp; is.na(Breitengrad) &amp; !is.na(Werk))
 str(Werk_ohne_Information, give.attr = FALSE)</code></pre>
@@ -899,12 +900,12 @@ str(Werk_ohne_Information, give.attr = FALSE)</code></pre>
 ##  $ Werk       : chr &quot;2193&quot;
 ##  $ Breitengrad: num NA
 ##  $ Laengengrad: num NA</code></pre>
-<p>Da es zu diesem Werk weder Längen- noch Breitengrad, sowie PLZ und
-Ort gibt, wird dieser Wert ausgeschlossen. Zudem werden damit auch alle
-Zeilen ausgeschlossen welche komplett leer sind. Am Ende werden die drei
-Dataframes zu einem einzigen zusammengefügt und noch die Spalte
-<code>PLZ</code> entfernt das diese nicht benötigt wird.</p>
-<pre class="r"><code># Entfernt die nicht benutzbaren Zeilen des Dataframes Tier1_Werk
+<p>Da es zu diesem Werk weder Längen- noch Breitengrad sowie PLZ und Ort
+gibt, wird dieser Wert ausgeschlossen. Zudem werden damit auch alle
+Zeilen ausgeschlossen, welche komplett leer sind. Am Ende werden die
+drei Data Frames zu einem einzigen zusammengefügt und noch die Spalte
+<code>PLZ</code> entfernt, da diese nicht benötigt wird.</p>
+<pre class="r"><code># Entfernt die nicht benutzbaren Zeilen des Data Frames Tier1_Werk
 Tier1_Werke &lt;- Tier1_Werke %&gt;%
   filter(!is.na(PLZ) &amp; !is.na(ORT) &amp; !is.na(Breitengrad) &amp; !is.na(Breitengrad))
 
@@ -913,29 +914,29 @@ Tier1_Werke$PLZ &lt;- NULL
 Tier2_Werke$PLZ &lt;- NULL
 OEM_Werke$PLZ &lt;- NULL
 
-# Zusammenfügen der Dataframes zu einem einzigen und Ortsnamen einheitlich machen
+# Zusammenfügen der Data Frames zu einem einzigen und Ortsnamen einheitlich machen
 Werke &lt;- union(Tier1_Werke, Tier2_Werke)
 Werke &lt;- union(Werke, OEM_Werke)
 Werke$ORT &lt;- toupper(Werke$ORT)</code></pre>
 <p>Damit ist der Datensatz zur weiteren Benutzung bereit. Jetzt werden
-die Informationen aus dem Dataframe <code>Werke</code> den jeweiligen
-Fahrzeugen, Komponenten und Bestandteilen zugeordnet. Dafür müssen zu
-erst die ID’s in ihre Bestandteile aufgeteilt werden. Dafür wird
-folgende Funktion implementiert und auf alel ID’s angewendet.</p>
+die Informationen aus dem Data Frame <code>Werke</code> den jeweiligen
+Fahrzeugen, Komponenten und Bestandteilen zugeordnet. Dafür müssen
+zuerst die IDs in ihre Bestandteile aufgeteilt werden. Dafür wird
+folgende Funktion implementiert und auf alle IDs angewendet.</p>
 <pre class="r"><code>get_Werk &lt;- function(x, y, z) {
-  # Erstelle die neuen Spaltennamen
+  # Erstellt die neuen Spaltennamen
   spalten &lt;- c(&quot;Bauteil&quot;, &quot;Hersteller&quot;, &quot;Werk&quot;, &quot;Serie&quot;)
   neue_spalten &lt;- paste0(y, &quot;_&quot;, spalten)
   
-  # Trennt die übergebene Spalte y in die neuen Spalten auf, wird z = TRUE übergeben wird die ID Spalte entfernt
+  # Trennt die übergebene Spalte y in die neuen Spalten auf; z = TRUE führt dazu, dass y entfernt wird
   x &lt;- x %&gt;%
-    separate({{ y }}, sep = &quot;-&quot;, into = neue_spalten, remove = z) %&gt;%
-    # Entferne Bauteil, Hersteller &amp; Serie
+    separate(y, sep = &quot;-&quot;, into = neue_spalten, remove = z) %&gt;%
+    # Entfernt Bauteil, Hersteller &amp; Serie
     select(-all_of(neue_spalten[c(1, 2, 4)]))  
   return(x)
 }
 
-#Wende die Funktion get_Werk() auf alle ID in Fahrzeuge an
+# Wendet die Funktion get_Werk() auf alle IDs in Fahrzeuge an
 Fahrzeuge &lt;- get_Werk(Fahrzeuge, &quot;ID_Schaltung&quot;, TRUE)
 Fahrzeuge &lt;- get_Werk(Fahrzeuge, &quot;ID_Motor&quot;, TRUE)
 Fahrzeuge &lt;- get_Werk(Fahrzeuge, &quot;T1_Motor&quot;, TRUE)
@@ -946,21 +947,21 @@ Fahrzeuge &lt;- get_Werk(Fahrzeuge, &quot;T1_Schaltung&quot;, TRUE)
 Fahrzeuge &lt;- get_Werk(Fahrzeuge, &quot;T2_Schaltung&quot;, TRUE)
 Fahrzeuge &lt;- get_Werk(Fahrzeuge, &quot;T3_Schaltung&quot;, TRUE)
 Fahrzeuge &lt;- get_Werk(Fahrzeuge, &quot;ID_Fahrzeug&quot;, FALSE)</code></pre>
-<p>Anschließend, da dies für jedes Teil des Fahrzeuges geschehen muss,
-sowie dem Fahrzeug selber wird folgende Funktion implementiert, welche
-dann auf jede ID innerhalb von <code>Fahrzeuge</code> angewendet
+<p>Anschließend, da dies für jedes Teil des Fahrzeugs sowie für das
+Fahrzeug selbst geschehen muss, wird folgende Funktion implementiert,
+die dann auf jede ID innerhalb von <code>Fahrzeuge</code> angewendet
 wird.</p>
 <pre class="r"><code>get_coords &lt;- function(x, y, z){
-  # Neue Spaltennamen erstellen und dem Dataframe y (Werke) zuweisen. Die Namen sind abhängig von der ID z welche übergeben wird
+  # Erstellt neue Spaltennamen und weist diese dem Data Frame y (Werke) zu. Die Namen sind abhängig von der ID z, die übergeben wird
   neue_spalten &lt;- c(paste0(z, &quot;_ORT&quot;), z , paste0(z, &quot;_Breitengrad&quot;), paste0(z, &quot;_Laengengrad&quot;))
   colnames(y) &lt;- neue_spalten
-  # Fügt die jeweiligen Ortsnamen, Breitengrad und Längengradeinträge dem Dataframe Fahrzeuge hinzu.
+  # Fügt die jeweiligen Ortsnamen-, Breitengrad- und Längengradeinträge dem Data Frame Fahrzeuge hinzu.
   x &lt;- x %&gt;%
     left_join(y, by = z)
   return(x)
 }
 
-#Wende die Funktion get_coords() auf alle Werke in Fahrzeuge an
+# Wendet die Funktion get_coords() auf alle Werke in Fahrzeuge an
 Fahrzeuge &lt;- get_coords(Fahrzeuge, Werke, &quot;ID_Fahrzeug_Werk&quot;)
 Fahrzeuge &lt;- get_coords(Fahrzeuge, Werke, &quot;ID_Schaltung_Werk&quot;)
 Fahrzeuge &lt;- get_coords(Fahrzeuge, Werke, &quot;ID_Motor_Werk&quot;)
@@ -972,7 +973,7 @@ Fahrzeuge &lt;- get_coords(Fahrzeuge, Werke, &quot;T1_Schaltung_Werk&quot;)
 Fahrzeuge &lt;- get_coords(Fahrzeuge, Werke, &quot;T2_Schaltung_Werk&quot;)
 Fahrzeuge &lt;- get_coords(Fahrzeuge, Werke, &quot;T3_Schaltung_Werk&quot;)
 
-# Entferne die Werk Spalten, welche nicht mehr benötigt werden
+# Entfernt die &#39;Werk&#39; Spalten, die nicht mehr benötigt werden
 Fahrzeuge$ID_Fahrzeug_Werk &lt;- NULL
 Fahrzeuge$ID_Schaltung_Werk &lt;- NULL
 Fahrzeuge$ID_Motor_Werk &lt;- NULL
@@ -982,10 +983,124 @@ Fahrzeuge$T3_Motor_Werk &lt;- NULL
 Fahrzeuge$T4_Motor_Werk &lt;- NULL
 Fahrzeuge$T1_Schaltung_Werk &lt;- NULL
 Fahrzeuge$T2_Schaltung_Werk &lt;- NULL
-Fahrzeuge$T3_Schaltung_Werk &lt;- NULL</code></pre>
+Fahrzeuge$T3_Schaltung_Werk &lt;- NULL
+
+# Entfernt das Data Frame da es nicht mehr benötigt wird
+Werke &lt;- NULL</code></pre>
 </div>
 <div id="standort-der-verteilerzentren" class="section level4">
 <h4>Standort der Verteilerzentren</h4>
+<p>Nachdem die Standorte der Werke in das Data Frame
+<code>Fahrzeuge</code> eingetragen wurden, müssen nun noch die
+Verteilerzentren zugewiesen werden. Dafür werden zunächst die Daten der
+Zulassung und die Gemeinde Daten geladen.</p>
+<pre class="r"><code># Deklariere Pfade
+path_Zulassung &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Zulassungen&quot;, &quot;Zulassungen_alle_Fahrzeuge.csv&quot;)
+path_Gemeinden &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Geodaten&quot;, &quot;Geodaten_Gemeinden_v1.2_2017-08-22_TrR.csv&quot;)
+
+# Lade Datensatze in ihr eigenes Data Frame
+Zulassungen &lt;- read_delim(path_Zulassung, &quot;;&quot;, col_names = TRUE)
+Gemeinden &lt;- read_delim(path_Gemeinden, &quot;;&quot;, col_names = TRUE, locale = locale(decimal_mark = &quot;,&quot;))</code></pre>
+<p>Dann wird zuerst über das Data Frame <code>Zulassungen</code> und die
+<code>Fahrzeug_ID</code> den Fahrzeugen die Gemeinde zugewiesen.</p>
+<pre class="r"><code># Zulassungsorte werden hinzugefügt
+Fahrzeuge &lt;- Fahrzeuge %&gt;%
+  left_join(Zulassungen, by = c(&quot;ID_Fahrzeug&quot; = &quot;IDNummer&quot;))
+
+# Nicht benötigte Spalten werden entfernt
+Fahrzeuge$...1 &lt;- NULL
+Fahrzeuge$Zulassung &lt;- NULL</code></pre>
+<p>Nachdem nun die Ortsnamen vorhanden sind, wird mit dem Data Frame
+<code>Gemeinden</code> die jeweilige Längen- und Breitengrade
+zugewiesen. Dies wird getan um anschließend das naheste Verteilerzentrum
+zu bestimmen.</p>
+<pre class="r"><code># PLZ der Zulassungsorte werden hinzugefügt
+Fahrzeuge &lt;- Fahrzeuge %&gt;%
+  left_join(Gemeinden, by = c(&quot;Gemeinden&quot; = &quot;Gemeinde&quot;))
+
+# Nicht benötigte Spalten werden entfernt
+Fahrzeuge$Zulassung &lt;- NULL
+Fahrzeuge$X &lt;- NULL
+Fahrzeuge$...1 &lt;- NULL
+Fahrzeuge$Postleitzahl &lt;- NULL
+Fahrzeuge$Gemeinden &lt;- NULL
+
+# Spaltenname Postleitzahl wird zu PLZ_Zulassung geändert
+Fahrzeuge &lt;- rename(Fahrzeuge, Zulassung_Breitengrad = Breitengrad, Zulassung_Laengengrad = Laengengrad)
+
+# Entferne Data Frames welche nicht mehr benötigt werden
+Zulassungen &lt;- NULL
+Gemeinden &lt;- NULL</code></pre>
+<p>Das Verteilerzentrum, von welchem aus das Fahrzeug an den Kunden
+geliefert wird befindet sich bekanntlicherweise in einer der
+Landeshauptstädten. Genau genommen in der am nahesten liegenden
+Landeshauptstadt. Um diese zu bestimmen, benötigen wir zunächst das Data
+Frame was die Informationen der Verteilzentren beinhaltet.</p>
+<pre class="r"><code># Definiere die Spalten des neuen Data Frames
+Zentrum_ID = c(1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16)
+Landeshauptstaedte &lt;- c(&quot;Stuttgart&quot;, &quot;München&quot;, &quot;Berlin&quot;, &quot;Potzdam&quot;, &quot;Bremen&quot;, &quot;Hamburg&quot;, &quot;Wiesbaden&quot;, &quot;Schwerin&quot;, &quot;Hannover&quot;, &quot;Düsseldorf&quot;, &quot;Mainz&quot;, &quot;Saarbrücken&quot;, &quot;Dresden&quot;, &quot;Magdeburg&quot;, &quot;Kiel&quot;, &quot;Erfurt&quot;)
+Breitengrad_Landeshauptstadt &lt;- c(48.77583158477472, 48.13472206859464, 52.52051947074332, 52.391189865333885, 53.07951432531723, 53.55315611224365, 50.077741516458964, 53.63495268897543, 52.375446085617185, 51.218989629792084, 49.99229307355018, 49.23726567094803, 51.05069746644963, 52.111602352503844, 54.32396850281631, 50.985885061128855)
+Laengengrad_Landeshauptstadt &lt;- c(9.182945752807525, 11.575135845604134, 13.402751162366114, 13.064134216492919, 8.807689120008863, 9.999911552513826, 8.236678303273848, 11.394639459167713, 9.717867446131041, 6.789622783129996, 8.251454863053482, 7.000045648752701, 13.745117803668132, 11.605099388980966, 10.124301788351996, 11.02836768603545)
+
+# Erzuge das Data Frame
+Verteilerzentren &lt;- data.frame(Zentrum_ID, Landeshauptstaedte, Breitengrad_Landeshauptstadt, Laengengrad_Landeshauptstadt)</code></pre>
+<p>Da diese Zuweisung für jedes Fahrzeug erfolgen muss, wird folgende
+Funktion deklariert.</p>
+<pre class="r"><code>get_Verteilzentrum &lt;- function(breitengrad, laengengrad, Zentren){
+  Zentren &lt;- Zentren %&gt;%
+    mutate(dist = distHaversine(cbind(Zentren$Laengengrad_Landeshauptstadt, Zentren$Breitengrad_Landeshauptstadt), cbind(laengengrad, breitengrad)))
+  shortest_dist = min(Zentren$dist)
+  Zentren &lt;- Zentren %&gt;% filter(dist == shortest_dist)
+  return(Zentren$Zentrum_ID)
+}
+
+Fahrzeuge &lt;- Fahrzeuge %&gt;%
+  mutate(Zentrum_ID = map2(Fahrzeuge$Zulassung_Breitengrad, Fahrzeuge$Zulassung_Laengengrad, get_Verteilzentrum, Zentren = Verteilerzentren))</code></pre>
+<p>Anschließend wird dann der ´Zentrum_ID´ der Ortsname, sowie Längen-
+und Breitengrad zugewiesen.</p>
+<pre class="r"><code>Fahrzeuge$Zulassung_Laengengrad &lt;- NULL
+Fahrzeuge$Zulassung_Breitengrad &lt;- NULL
+
+Fahrzeuge$Zentrum_ID &lt;- as.double(Fahrzeuge$Zentrum_ID)
+
+Fahrzeuge &lt;- Fahrzeuge %&gt;%
+  left_join(Verteilerzentren, by = &quot;Zentrum_ID&quot;)</code></pre>
+<p>Und dann werden auch noch alle Distanzen berechnet</p>
+<pre class="r"><code>Fahrzeuge &lt;- Fahrzeuge %&gt;%
+  mutate(
+    # Distanz zwischen Einzelteilen und Motor-Werk
+    Dist_T1_Motor = distHaversine(cbind(T1_Motor_Werk_Laengengrad, T1_Motor_Werk_Breitengrad),
+                                  cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
+    Dist_T2_Motor = distHaversine(cbind(T2_Motor_Werk_Laengengrad, T2_Motor_Werk_Breitengrad),
+                                  cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
+    Dist_T3_Motor = distHaversine(cbind(T3_Motor_Werk_Laengengrad, T3_Motor_Werk_Breitengrad),
+                                  cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
+    Dist_T4_Motor = distHaversine(cbind(T4_Motor_Werk_Laengengrad, T4_Motor_Werk_Breitengrad),
+                                  cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
+    
+    # Distanz zwischen Einzelteilen und Schaltung-Werk
+    Dist_T1_Schaltung = distHaversine(cbind(T1_Schaltung_Werk_Laengengrad, T1_Schaltung_Werk_Breitengrad),
+                                      cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
+    Dist_T2_Schaltung = distHaversine(cbind(T2_Schaltung_Werk_Laengengrad, T2_Schaltung_Werk_Breitengrad),
+                                      cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
+    Dist_T3_Schaltung = distHaversine(cbind(T3_Schaltung_Werk_Laengengrad, T3_Schaltung_Werk_Breitengrad),
+                                      cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
+    
+    # Distanz zwischen Motor-Werk und Fahrzeug-Werk
+    Dist_Motor_Fahrzeug = distHaversine(cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad),
+                                        cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad)),
+    
+    # Distanz zwischen Schaltung-Werk und Fahrzeug-Werk
+    Dist_Schaltung_Fahrzeug = distHaversine(cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad),
+                                            cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad)),
+    
+    # Distanz zwischen Fahrzeug-Werk und Verteilerzentrum
+    Dist_Fahrzeug_Vertrieb = distHaversine(cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad),
+                                           cbind(Laengengrad_Landeshauptstadt, Breitengrad_Landeshauptstadt))
+  )</code></pre>
+<p>Dieser Code ist zum Speichern des Datensatzes</p>
+<pre class="r"><code>path_Finaler_Datensatz &lt;- file.path(getwd(), &quot;Finaler_Datensatz_Gruppe_14.csv&quot;)
+write_delim(Fahrzeuge, path_Finaler_Datensatz, delim = &quot;;&quot;)</code></pre>
 </div>
 </div>
 </div>
