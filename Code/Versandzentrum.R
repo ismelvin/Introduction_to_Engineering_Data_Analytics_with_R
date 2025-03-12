@@ -24,7 +24,7 @@ PLZ_Bundeslaender$PLZ <- as.double(PLZ_Bundeslaender$PLZ)
 Final_CSV <- Final_CSV %>%
   left_join(PLZ_Bundeslaender, by = c("PLZ_Zulassung" = "PLZ"), relationship = "many-to-many")
 
-Bundeslaender <- c("Baden-Württemberg", "Bayern", "Berlin", "Brandenburg", "Bremen", "Hamburg", "Hessen", "Mecklenburg-Vorpommern", "Niedersachsen", "Nordrhein-Westfalen", "Rheinland-Pfalz", "Saarland", "Sachsen", "Sachsen-Anhalt", "Schleswig-Holstein", "Thüringen")
+Bundesland <- c("Baden-Württemberg", "Bayern", "Berlin", "Brandenburg", "Bremen", "Hamburg", "Hessen", "Mecklenburg-Vorpommern", "Niedersachsen", "Nordrhein-Westfalen", "Rheinland-Pfalz", "Saarland", "Sachsen", "Sachsen-Anhalt", "Schleswig-Holstein", "Thüringen")
 Landeshauptstaedte <- c("Stuttgart", "München", "Berlin", "Potzdam", "Bremen", "Hamburg", "Wiesbaden", "Schwerin", "Hannover", "Düsseldorf", "Mainz", "Saarbrücken", "Dresden", "Magdeburg", "Kiel", "Erfurt")
 
 Breitengrad_Landeshauptstadt <- c(48.77583158477472, 48.13472206859464, 52.52051947074332, 52.391189865333885, 53.07951432531723, 53.55315611224365, 50.077741516458964, 53.63495268897543, 52.375446085617185, 51.218989629792084, 49.99229307355018, 49.23726567094803, 51.05069746644963, 52.111602352503844, 54.32396850281631, 50.985885061128855)

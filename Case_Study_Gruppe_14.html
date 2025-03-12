@@ -362,21 +362,31 @@ Paeck, Gani Ipek, Diyap Büyükasik</h4>
 <h2>Erstellen des Datensatzes</h2>
 <p>Bevor die Shiny App erstellt wird, muss zunächst die Datei
 <code>Finaler_Datensatz_Gruppe_14.csv</code> geschafft werden. Dieser
-Prozess wird in vier Teilschritte unterteilt. Dabei handelt es sich um
+Prozess wird in einige Teilschritte unterteilt. Dabei handelt es sich um
 das <strong>Filtern nach Fahrzeugen aus 2015</strong>, dem
 <strong>Zuordnen der Komponenten</strong>, der <strong>Zuordnung der
-Komponentenbestandteile</strong> und abschließend dem <strong>Zuordnen
-der Herstellungsorte</strong>. In jedem dieser Schritte finden
-<em>Import</em>, <em>Tidy</em>, <em>Transformations</em> und auch simple
-<em>Visualize</em> Aktionen statt. Der Prozess wird so aufgeteilt, um
-den verbrauchten Arbeitsspeicher zu reduzieren und einen übersichtlichen
-Ablauf zu schaffen.</p>
-<p>Bevor allerdings mit den Schritten begonnen wird, wird das
-<code>tidyverse</code> Paket geladen, welches Pakete mit Funktionen für
-den gesamten Prozess beinhaltet.</p>
-<pre class="r"><code># Lade Pakete
-library(tidyverse)
-library(geosphere)</code></pre>
+Komponentenbestandteile</strong> und abschließend dem
+<strong>Nachverfolgen der Produktionskette</strong>. In jedem dieser
+Schritte finden <em>Import</em>, <em>Tidy</em>, <em>Transformations</em>
+und auch simple <em>Visualize</em> Methoden statt. Der Prozess wird so
+aufgeteilt, um den verbrauchten Arbeitsspeicher zu reduzieren und einen
+übersichtlichen Ablauf zu schaffen.</p>
+<p>Bevor allerdings mit diesen Schritten begonnen wird, wird das Paket
+<code>tidyverse</code>, welches Pakete mit Funktionen für den gesamten
+Prozess beinhaltet, <code>readxl</code> und <code>geosphere</code>
+geladen. Damit dies rechnerunabhängig geschehen kann, wird zuerst
+untersucht, ob das Paket <code>install.load</code> auf dem Rechner
+vorhanden ist und wenn nicht, wird der installiert. Danach werden anhand
+seiner Funktion <code>install_load</code> die beiden Pakete geladen bzw.
+installiert und dann geladen.</p>
+<pre class="r"><code># Lädt die erforderlichen Pakete
+if (!require(install.load)){
+  install.packages(&quot;install.load&quot;)
+}
+library(install.load)
+install_load(&quot;tidyverse&quot;)
+install_load(&quot;geosphere&quot;)
+install_load(&quot;readxl&quot;)</code></pre>
 <div id="filtern-nach-fahrzeugen-aus-2015" class="section level3">
 <h3>Filtern nach Fahrzeugen aus 2015</h3>
 <p>Als erstes müssen die für diesen Schritt benötigten Daten importiert
@@ -465,11 +475,18 @@ das Produktionsdatum berechnet werden. Die zweite Information ist, dass
 <code>ID_Fahrzeug</code> – alle anderen Spalten irrelevant sind und
 daher entfernt werden können. Spalten, welche theoretisch relevante
 Informationen wie die Werksnummer beinhalten, lassen sich aus der
-Fahrzeug-ID ableiten und müssen daher nicht gespeichert werden. Es
-werden also nun zuerst alle überflüssigen Spalten entfernt und ggf. das
-Produktionsdatum erstellt. Dies geschieht mit diesen beiden
+Fahrzeug-ID ableiten und müssen daher nicht gespeichert werden. Was
+nicht ersetzt werden kann ist die Fahrzeug-ID selbst, da sich diese
+selbst mit den anderen Spalten nicht herstellen lässt. Damit lassen sich
+auch einige der späteren Analyseschritte nicht durchführen weswegen
+diese Daten ausgeschlossen werden. Es werden also nun zuerst alle
+überflüssigen Spalten entfernt, die Zeilen ohne Fahrzeug-ID entfernt und
+ggf. das Produktionsdatum erstellt. Dies geschieht mit diesen beiden
 Funktionen:</p>
-<pre class="r"><code>  cleanDataFrames &lt;- function(df){
+<pre class="r"><code>  cleanDataFrames_Fahrzeuge &lt;- function(df){
+      # Entferne Zeilen ohne Fahrzeug-ID
+      df &lt;- df %&gt;%
+        filter(!is.na(ID_Fahrzeug))
       # Setzt die jeweilige Spalte des übergebenen Data Frames auf NULL und löscht es damit effizient
       df$...1 &lt;- NULL
       df$X1 &lt;- NULL
@@ -494,10 +511,10 @@ Funktionen:</p>
 }</code></pre>
 <p>Diese Funktionen werden nun auf die Data Frames angewendet:</p>
 <pre class="r"><code># Wendet cleanData Frames() auf die vier Data Frames an
-Fahrzeuge_Typ11 &lt;- cleanDataFrames(Fahrzeuge_Typ11)
-Fahrzeuge_Typ12 &lt;- cleanDataFrames(Fahrzeuge_Typ12)
-Fahrzeuge_Typ21 &lt;- cleanDataFrames(Fahrzeuge_Typ21)
-Fahrzeuge_Typ22 &lt;- cleanDataFrames(Fahrzeuge_Typ22)
+Fahrzeuge_Typ11 &lt;- cleanDataFrames_Fahrzeuge(Fahrzeuge_Typ11)
+Fahrzeuge_Typ12 &lt;- cleanDataFrames_Fahrzeuge(Fahrzeuge_Typ12)
+Fahrzeuge_Typ21 &lt;- cleanDataFrames_Fahrzeuge(Fahrzeuge_Typ21)
+Fahrzeuge_Typ22 &lt;- cleanDataFrames_Fahrzeuge(Fahrzeuge_Typ22)
 
 # Filtert nach Fahrzeugen, welche in 2015 hergestellt wurden
 Fahrzeuge_Typ11 &lt;- Fahrzeuge_Typ11 %&gt;%
@@ -510,14 +527,20 @@ Fahrzeuge_Typ22 &lt;- calculateProductionDate(Fahrzeuge_Typ22)
 # Entfernt die Spalte Produktionsdatum
 Fahrzeuge_Typ11$Produktionsdatum &lt;- NULL
 Fahrzeuge_Typ12$Produktionsdatum &lt;- NULL</code></pre>
-<p>Anschließend werden diese vier Datensätze zu einem zusammengefasst.
+<p>Abschließend werden diese vier Datensätze zu einem zusammengefasst.
 Durch die Verwendung der <code>union()</code> Funktion werden auch
 Duplikate entfernt. Die vier Data Frames werden danach entfernt, um den
 Speicher wieder freizugeben.</p>
 <pre class="r"><code># Fügt die vier Data Frames zu einem zusammen
 Fahrzeuge &lt;- union(Fahrzeuge_Typ11, Fahrzeuge_Typ12) 
 Fahrzeuge &lt;- union(Fahrzeuge, Fahrzeuge_Typ21)
-Fahrzeuge &lt;- union(Fahrzeuge, Fahrzeuge_Typ22)</code></pre>
+Fahrzeuge &lt;- union(Fahrzeuge, Fahrzeuge_Typ22)
+
+# Entfernt alle Data Frames welche nicht benötigt werden um Speicher frei zu geben
+Fahrzeuge_Typ11 &lt;- NULL
+Fahrzeuge_Typ12 &lt;- NULL
+Fahrzeuge_Typ21 &lt;- NULL
+Fahrzeuge_Typ22 &lt;- NULL</code></pre>
 <p>Das Data Frame <code>Fahrzeuge</code> beinhaltet nun die Fahrzeug-ID
 von jedem Fahrzeug, welches in 2015 hergestellt wurde.</p>
 </div>
@@ -528,19 +551,19 @@ werden die Pfade nach demselben Prinzip wie im ersten Schritt deklariert
 und anschließend die Dateien jeweils in ein eigenes Data Frame
 geladen.</p>
 <pre class="r"><code># Deklarierung der Pfade
-path_Bestandteile_Typ11 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Fahrzeug&quot;, &quot;Bestandteile_Fahrzeuge_OEM1_Typ11.csv&quot;)
-path_Bestandteile_Typ12 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Fahrzeug&quot;, &quot;Bestandteile_Fahrzeuge_OEM1_Typ12.csv&quot;)
-path_Bestandteile_Typ21 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Fahrzeug&quot;, &quot;Bestandteile_Fahrzeuge_OEM2_Typ21.csv&quot;)
-path_Bestandteile_Typ22 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Fahrzeug&quot;, &quot;Bestandteile_Fahrzeuge_OEM2_Typ22.csv&quot;)
+path_Komponenten_Typ11 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Fahrzeug&quot;, &quot;Bestandteile_Fahrzeuge_OEM1_Typ11.csv&quot;)
+path_Komponenten_Typ12 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Fahrzeug&quot;, &quot;Bestandteile_Fahrzeuge_OEM1_Typ12.csv&quot;)
+path_Komponenten_Typ21 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Fahrzeug&quot;, &quot;Bestandteile_Fahrzeuge_OEM2_Typ21.csv&quot;)
+path_Komponenten_Typ22 &lt;- file.path(getwd(), &quot;Data&quot;, &quot;Fahrzeug&quot;, &quot;Bestandteile_Fahrzeuge_OEM2_Typ22.csv&quot;)
 
 # Speichert die Dateien jeweils in ein eigenes Data Frame und behält die Spaltennamen
-Fahrzeuge_Typ11_Bestandteile &lt;- read_delim(path_Bestandteile_Typ11, &quot;;&quot;, col_names = TRUE)
-Fahrzeuge_Typ12_Bestandteile &lt;- read_delim(path_Bestandteile_Typ12, &quot;;&quot;, col_names = TRUE)
-Fahrzeuge_Typ21_Bestandteile &lt;- read_delim(path_Bestandteile_Typ21, &quot;;&quot;, col_names = TRUE)
-Fahrzeuge_Typ22_Bestandteile &lt;- read_delim(path_Bestandteile_Typ22, &quot;;&quot;, col_names = TRUE)</code></pre>
+Fahrzeuge_Typ11_Komponenten &lt;- read_delim(path_Komponenten_Typ11, &quot;;&quot;, col_names = TRUE)
+Fahrzeuge_Typ12_Komponenten &lt;- read_delim(path_Komponenten_Typ12, &quot;;&quot;, col_names = TRUE)
+Fahrzeuge_Typ21_Komponenten &lt;- read_delim(path_Komponenten_Typ21, &quot;;&quot;, col_names = TRUE)
+Fahrzeuge_Typ22_Komponenten &lt;- read_delim(path_Komponenten_Typ22, &quot;;&quot;, col_names = TRUE)</code></pre>
 <p>Damit ist der Import beendet und es werden zunächst die Data Frames
 betrachtet:</p>
-<pre class="r"><code>str(Fahrzeuge_Typ11_Bestandteile, give.attr = FALSE)</code></pre>
+<pre class="r"><code>str(Fahrzeuge_Typ11_Komponenten, give.attr = FALSE)</code></pre>
 <pre><code>## spc_tbl_ [1,977,164 × 6] (S3: spec_tbl_df/tbl_df/tbl/data.frame)
 ##  $ ...1         : num [1:1977164] 1 2 3 4 5 6 7 8 9 10 ...
 ##  $ ID_Karosserie: chr [1:1977164] &quot;K4-112-1121-3&quot; &quot;K4-112-1121-4&quot; &quot;K4-112-1121-7&quot; &quot;K4-112-1121-9&quot; ...
@@ -548,7 +571,7 @@ betrachtet:</p>
 ##  $ ID_Sitze     : chr [1:1977164] &quot;K2LE1-109-1091-2&quot; &quot;K2ST1-109-1092-5&quot; &quot;K2ST1-109-1092-57&quot; &quot;K2ST1-109-1092-91&quot; ...
 ##  $ ID_Motor     : chr [1:1977164] &quot;K1BE1-101-1011-7&quot; &quot;K1BE1-101-1011-12&quot; &quot;K1BE1-101-1011-38&quot; &quot;K1BE1-101-1011-97&quot; ...
 ##  $ ID_Fahrzeug  : chr [1:1977164] &quot;11-1-11-1&quot; &quot;11-1-11-2&quot; &quot;11-1-11-3&quot; &quot;11-1-11-4&quot; ...</code></pre>
-<pre class="r"><code>str(Fahrzeuge_Typ12_Bestandteile, give.attr = FALSE)</code></pre>
+<pre class="r"><code>str(Fahrzeuge_Typ12_Komponenten, give.attr = FALSE)</code></pre>
 <pre><code>## spc_tbl_ [408,096 × 6] (S3: spec_tbl_df/tbl_df/tbl/data.frame)
 ##  $ ...1         : num [1:408096] 1 2 3 4 5 6 7 8 9 10 ...
 ##  $ ID_Karosserie: chr [1:408096] &quot;K5-112-1122-1&quot; &quot;K5-112-1122-11&quot; &quot;K5-112-1122-2&quot; &quot;K5-112-1122-3&quot; ...
@@ -556,7 +579,7 @@ betrachtet:</p>
 ##  $ ID_Sitze     : chr [1:408096] &quot;K2ST1-109-1092-1&quot; &quot;K2ST1-109-1092-16&quot; &quot;K2ST1-109-1092-21&quot; &quot;K2ST1-109-1092-70&quot; ...
 ##  $ ID_Motor     : chr [1:408096] &quot;K1BE1-101-1011-90&quot; &quot;K1BE1-101-1011-2&quot; &quot;K1BE1-101-1011-8&quot; &quot;K1BE1-101-1011-11&quot; ...
 ##  $ ID_Fahrzeug  : chr [1:408096] &quot;12-1-12-1&quot; &quot;12-1-12-2&quot; &quot;12-1-12-3&quot; &quot;12-1-12-4&quot; ...</code></pre>
-<pre class="r"><code>str(Fahrzeuge_Typ21_Bestandteile, give.attr = FALSE)</code></pre>
+<pre class="r"><code>str(Fahrzeuge_Typ21_Komponenten, give.attr = FALSE)</code></pre>
 <pre><code>## spc_tbl_ [512,354 × 6] (S3: spec_tbl_df/tbl_df/tbl/data.frame)
 ##  $ ...1         : num [1:512354] 1 2 3 4 5 6 7 8 9 10 ...
 ##  $ ID_Karosserie: chr [1:512354] &quot;K6-113-1132-1&quot; &quot;K6-113-1132-2&quot; &quot;K6-113-1132-8&quot; &quot;K6-113-1132-9&quot; ...
@@ -564,7 +587,7 @@ betrachtet:</p>
 ##  $ ID_Sitze     : chr [1:512354] &quot;K2ST2-109-1092-44&quot; &quot;K2ST2-109-1092-42&quot; &quot;K2ST2-109-1092-74&quot; &quot;K2ST2-109-1092-31&quot; ...
 ##  $ ID_Motor     : chr [1:512354] &quot;K1BE2-101-1011-1&quot; &quot;K1DI2-103-1031-1&quot; &quot;K1BE2-101-1011-4&quot; &quot;K1BE2-101-1011-5&quot; ...
 ##  $ ID_Fahrzeug  : chr [1:512354] &quot;21-2-21-1&quot; &quot;21-2-21-2&quot; &quot;21-2-21-4&quot; &quot;21-2-21-5&quot; ...</code></pre>
-<pre class="r"><code>str(Fahrzeuge_Typ22_Bestandteile, give.attr = FALSE)</code></pre>
+<pre class="r"><code>str(Fahrzeuge_Typ22_Komponenten, give.attr = FALSE)</code></pre>
 <pre><code>## spc_tbl_ [306,490 × 6] (S3: spec_tbl_df/tbl_df/tbl/data.frame)
 ##  $ X1           : num [1:306490] 1 2 3 4 5 6 7 8 9 10 ...
 ##  $ ID_Karosserie: chr [1:306490] &quot;K7-114-1142-1&quot; &quot;K7-114-1142-2&quot; &quot;K7-114-1142-5&quot; &quot;K7-114-1142-8&quot; ...
@@ -573,10 +596,19 @@ betrachtet:</p>
 ##  $ ID_Motor     : chr [1:306490] &quot;K1DI2-103-1031-2&quot; &quot;K1BE2-101-1011-2&quot; &quot;K1BE2-101-1011-3&quot; &quot;K1BE2-101-1011-10&quot; ...
 ##  $ ID_Fahrzeug  : chr [1:306490] &quot;22-2-21-1&quot; &quot;22-2-21-2&quot; &quot;22-2-21-3&quot; &quot;22-2-21-4&quot; ...</code></pre>
 <pre class="r"><code># Ändert den ersten Spaltennamen X1 zu ...1 damit es für alle DF einheitlich ist
-Fahrzeuge_Typ22_Bestandteile &lt;- rename(Fahrzeuge_Typ22_Bestandteile, ...1 = X1)</code></pre>
-<p>Nun wird für die Entfernung aller unnötigen Spalten folgende Funktion
-deklariert:</p>
-<pre class="r"><code>removeCol &lt;- function(df){
+Fahrzeuge_Typ22_Komponenten &lt;- rename(Fahrzeuge_Typ22_Komponenten, ...1 = X1)</code></pre>
+<p>Für die Analyse werden folgende Daten benötigt: die Fahrzeug-ID, die
+Motor-ID und die Schaltung-ID. Alle Zeilen in welchen einer dieser
+Informationen fehlt, können innerhalb der Analyse nicht verwendet werden
+da die Produktionskette nicht nachverfolgt werden kann. Alle anderen
+Spalten der geladenen Datensätze sind ebenfalls für diese Analyse
+irrelevant und werden daher entfernt. Dafür wird folgende Funktion
+implementiert:</p>
+<pre class="r"><code>cleanDataFrames_Komponenten &lt;- function(df){
+  # Entfernt alle Zeilen in denen entweder ID_Fahrzeug, ID_Motor oder ID_Schaltung fehlt
+  df &lt;- df %&gt;%
+    filter(!is.na(ID_Fahrzeug) &amp; !is.na(ID_Motor) &amp; !is.na(ID_Schaltung))
+  
   # Setzt die jeweiligen Spalten auf NULL
   df$...1 &lt;- NULL
   df$ID_Karosserie &lt;- NULL
@@ -584,38 +616,40 @@ deklariert:</p>
   return(df)
 }
 
-# Wendet nun removeCol() auf die Data Frames an
-Fahrzeuge_Typ11_Bestandteile &lt;- removeCol(Fahrzeuge_Typ11_Bestandteile)
-Fahrzeuge_Typ12_Bestandteile &lt;- removeCol(Fahrzeuge_Typ12_Bestandteile)
-Fahrzeuge_Typ21_Bestandteile &lt;- removeCol(Fahrzeuge_Typ21_Bestandteile)
-Fahrzeuge_Typ22_Bestandteile &lt;- removeCol(Fahrzeuge_Typ22_Bestandteile)</code></pre>
+# Wendet nun cleanDataFrames_Komponenten() auf die Data Frames an
+Fahrzeuge_Typ11_Komponenten &lt;- cleanDataFrames_Komponenten(Fahrzeuge_Typ11_Komponenten)
+Fahrzeuge_Typ12_Komponenten &lt;- cleanDataFrames_Komponenten(Fahrzeuge_Typ12_Komponenten)
+Fahrzeuge_Typ21_Komponenten &lt;- cleanDataFrames_Komponenten(Fahrzeuge_Typ21_Komponenten)
+Fahrzeuge_Typ22_Komponenten &lt;- cleanDataFrames_Komponenten(Fahrzeuge_Typ22_Komponenten)</code></pre>
 <p>Anschließend werden diese Data Frames zu einem zusammengefügt und die
 Daten per <code>left_join()</code> den Fahrzeugen aus dem Data Frame
 <code>Fahrzeuge</code> zugeordnet.</p>
-<pre class="r"><code>Bestandteile &lt;- union(Fahrzeuge_Typ11_Bestandteile, Fahrzeuge_Typ12_Bestandteile) 
-Bestandteile &lt;- union(Bestandteile, Fahrzeuge_Typ21_Bestandteile)
-Bestandteile &lt;- union(Bestandteile, Fahrzeuge_Typ22_Bestandteile)
+<pre class="r"><code>Komponenten &lt;- union(Fahrzeuge_Typ11_Komponenten, Fahrzeuge_Typ12_Komponenten) 
+Komponenten &lt;- union(Komponenten, Fahrzeuge_Typ21_Komponenten)
+Komponenten &lt;- union(Komponenten, Fahrzeuge_Typ22_Komponenten)
 
 # Ordnet die Komponenten den Fahrzeugen zu
-Fahrzeuge &lt;- left_join(Fahrzeuge, Bestandteile, by = &quot;ID_Fahrzeug&quot;)
-Fahrzeuge_Typ11_Bestandteile &lt;- NULL
-Fahrzeuge_Typ12_Bestandteile &lt;- NULL
-Fahrzeuge_Typ21_Bestandteile &lt;- NULL
-Fahrzeuge_Typ22_Bestandteile &lt;- NULL
-Bestandteile &lt;- NULL</code></pre>
+Fahrzeuge &lt;- left_join(Fahrzeuge, Komponenten, by = &quot;ID_Fahrzeug&quot;)
+
+# Entfernt alle Data Frames welche nicht benötigt werden um Speicher frei zu geben
+Fahrzeuge_Typ11_Komponenten &lt;- NULL
+Fahrzeuge_Typ12_Komponenten &lt;- NULL
+Fahrzeuge_Typ21_Komponenten &lt;- NULL
+Fahrzeuge_Typ22_Komponenten &lt;- NULL
+Komponenten &lt;- NULL</code></pre>
 <p>Das Data Frame <code>Fahrzeuge</code> beinhaltet nun die Fahrzeug-ID
 von jedem Fahrzeug, welches in 2015 hergestellt wurde, sowie die
 dazugehörige Motor-ID und dazugehörige Schaltungs-ID.</p>
 </div>
 <div id="zuordnung-der-komponentenbestandteile" class="section level3">
 <h3>Zuordnung der Komponentenbestandteile</h3>
-<p>Jetzt befinden sich in dem Data Frame die Fahrzeug-ID, Motor-ID und
-Schaltungs-ID aller Fahrzeuge, die in 2015 hergestellt wurden. Jetzt
-müssen dem Motor und der Schaltung die jeweiligen Bestandteile zu
-gewiesen werden. Die Datensätze dafür müssen erst noch importiert
-werden. Da es 16 potentiell relevante Dateien gibt, ist es sinnvoll, den
-bisher erstellten Datensatz zu betrachten, um mögliche Daten
-auszuschließen.</p>
+<p>Jetzt befinden sich in dem Data Frame <code>Fahrzeuge</code> die
+Fahrzeug-ID, Motor-ID und Schaltungs-ID aller Fahrzeuge, die in 2015
+hergestellt wurden. Jetzt müssen dem Motor und der Schaltung die
+jeweiligen Bestandteile zu gewiesen werden. Die Datensätze dafür müssen
+erst noch importiert werden. Da es 16 potentiell relevante Dateien gibt,
+ist es sinnvoll, den bisher erstellten Datensatz zu betrachten, um
+mögliche Daten auszuschließen.</p>
 <pre class="r"><code># Definiert Spaltennamen für die Aufteilung der Spalte ID_Schaltung
 neue_spalten &lt;- c(&quot;Komponententyp_Schaltung&quot;, &quot;Hersteller&quot;, &quot;Werk&quot;, &quot;Serie&quot;)
 # Erstellt neues Data Frame Fahrzeug_Komponenten_Typ aus Fahrzeuge, wobei die Spalte ID_Schaltung in vier neue aufgeteilt wird
@@ -727,47 +761,91 @@ betrachtet.</p>
 <p>Damit lässt sich erkennen, dass alle K1 Dateien vier
 Bestandsteilspalten haben und die K3 Dateien alle drei
 Bestandsteilspalten haben. Allerdings unterscheiden sich die Namen der
-Spalten, wodurch das Anwenden der <code>union()</code> Funktion erstmal
-nicht funktioniert. Deshalb werden nun die Spalten neu benannt. Dies hat
+Spalten, wodurch das Anwenden der <code>union()</code> Funktion zunächst
+nicht möglich ist. Deshalb werden nun die Spalten neu benannt. Dies hat
 keinen Einfluss auf die Daten in den Spalten selbst und da sich die
 Teilnummer aus der ID innerhalb der Spalte ablesen lässt, gibt es auch
-keinen Informationsverlust. Anschließend lassen sich dann die zwei Data
-Frames mit der <code>union()</code> Funktion zusammenfügen .</p>
+keinen Informationsverlust. Allerdingslassen sich nur diejenigen Zeilen
+verwenden, in welchem sich auch die ID der Bestandteile der verwendeten
+Komponente befinden. Komplett leere Zeilen werden damit direkt mit
+aussortiert. Zudem wird hier die Indexspalte entfernt, weil diese nicht
+in der Analyse benötigt wird und damit Speicher freigegeben werden kann.
+Für diesen Prozess werden folgende zwei Funktionen definiert. .</p>
 <pre class="r"><code># Definiert neue Spaltennamen zum Anwenden der union()-Funktion
 new_col_names_schaltung &lt;- c(&quot;X1&quot;, &quot;T1_Schaltung&quot;, &quot;T2_Schaltung&quot;, &quot;T3_Schaltung&quot;, &quot;ID_Schaltung&quot;)
 new_col_names_motor &lt;- c(&quot;X1&quot;, &quot;T1_Motor&quot;, &quot;T2_Motor&quot;, &quot;T3_Motor&quot;, &quot;T4_Motor&quot;, &quot;ID_Motor&quot;)
 
-# Weist den Data Frames neue Spaltennamen zu
-colnames(Bestandteile_K1BE1) &lt;- new_col_names_motor
-colnames(Bestandteile_K1BE2) &lt;- new_col_names_motor
-colnames(Bestandteile_K1DI1) &lt;- new_col_names_motor
-colnames(Bestandteile_K1DI2) &lt;- new_col_names_motor
-colnames(Bestandteile_K3AG1) &lt;- new_col_names_schaltung
-colnames(Bestandteile_K3AG2) &lt;- new_col_names_schaltung
-colnames(Bestandteile_K3SG1) &lt;- new_col_names_schaltung
-colnames(Bestandteile_K3SG2) &lt;- new_col_names_schaltung
+# Definiere die beiden Funktionen
+cleanDataFrames_Schaltung &lt;- function(df, spaltennamen){
+  # Neuzuweisung der Spaltennamen
+  colnames(df) &lt;- spaltennamen
+  
+  # Entfernt nicht verwendbare Daten
+  df &lt;- df %&gt;%
+    filter(!is.na(ID_Schaltung) &amp; !is.na(T1_Schaltung) &amp; !is.na(T2_Schaltung) &amp; !is.na(T3_Schaltung))
+  
+  # Entfernt die Indexspalte
+  df$X1 &lt;- NULL
+  return(df)
+}
 
-# Fügt alle Data Frames zu einem zusammen.
+cleanDataFrames_Motor &lt;- function(df, spaltennamen){
+  # Neuzuweisung der Spaltennamen
+  colnames(df) &lt;- spaltennamen
+  
+  # Entfernt nicht verwendbare Daten
+  df &lt;- df %&gt;%
+    filter(!is.na(ID_Motor) &amp; !is.na(T1_Motor) &amp; !is.na(T2_Motor) &amp; !is.na(T3_Motor) &amp; !is.na(T4_Motor))
+  
+  # Entfernt die Indexspalte
+  df$X1 &lt;- NULL
+  return(df)
+}
+
+# Anwenden der Funktionen
+Bestandteile_K1BE1 &lt;- cleanDataFrames_Motor(Bestandteile_K1BE1, new_col_names_motor)
+Bestandteile_K1BE2 &lt;- cleanDataFrames_Motor(Bestandteile_K1BE2, new_col_names_motor)
+Bestandteile_K1DI1 &lt;- cleanDataFrames_Motor(Bestandteile_K1DI1, new_col_names_motor)
+Bestandteile_K1DI2 &lt;- cleanDataFrames_Motor(Bestandteile_K1DI2, new_col_names_motor)
+Bestandteile_K3AG1 &lt;- cleanDataFrames_Schaltung(Bestandteile_K3AG1, new_col_names_schaltung)
+Bestandteile_K3AG2 &lt;- cleanDataFrames_Schaltung(Bestandteile_K3AG2, new_col_names_schaltung)
+Bestandteile_K3SG1 &lt;- cleanDataFrames_Schaltung(Bestandteile_K3SG1, new_col_names_schaltung)
+Bestandteile_K3SG2 &lt;- cleanDataFrames_Schaltung(Bestandteile_K3SG2, new_col_names_schaltung)</code></pre>
+<p>Anschließend werden die Data Frames jeweil zu einem
+zusammengefügt.</p>
+<pre class="r"><code># Fügt alle Data Frames zu einem zusammen.
 Bestandteile_Motor &lt;- union(Bestandteile_K1BE1, Bestandteile_K1BE2)
 Bestandteile_Motor &lt;- union(Bestandteile_Motor, Bestandteile_K1DI1)
 Bestandteile_Motor &lt;- union(Bestandteile_Motor, Bestandteile_K1DI2)
 Bestandteile_Schaltung &lt;- union(Bestandteile_K3AG1, Bestandteile_K3AG2)
 Bestandteile_Schaltung &lt;- union(Bestandteile_Schaltung, Bestandteile_K3SG1)
 Bestandteile_Schaltung &lt;- union(Bestandteile_Schaltung, Bestandteile_K3SG2)</code></pre>
-<p>Diese Daten werden dann dem HauptData Frame <code>Fahrzeuge</code>
+<p>Diese Daten werden dann dem Data Frame <code>Fahrzeuge</code>
 hinzugefügt.</p>
 <pre class="r"><code>Fahrzeuge &lt;- Fahrzeuge %&gt;%
   left_join(Bestandteile_Motor, by = &quot;ID_Motor&quot;)
 Fahrzeuge &lt;- Fahrzeuge %&gt;%
-  left_join(Bestandteile_Schaltung, by = &quot;ID_Schaltung&quot;)
-Fahrzeuge$X1.x &lt;- NULL
-Fahrzeuge$X1.y &lt;- NULL</code></pre>
+  left_join(Bestandteile_Schaltung, by = &quot;ID_Schaltung&quot;)</code></pre>
 <p>Damit befinden sich in dem Data Frame <code>Fahrzeuge</code> die ID’s
-von allen Fahrzeugen, welche in 2015 produziert wurden, sowie die ID’s
-der verbauten Motoren und Schaltungen sowie derer Bestandteile.</p>
+von allen auswertbaren Fahrzeugen, welche in 2015 produziert wurden,
+sowie die ID’s der verbauten Motoren und Schaltungen sowie derer
+Bestandteile. Alle nicht mehr benötigten Data Frames werden abschließend
+geleert.</p>
+<pre class="r"><code># Leert die Data Frames damit der Speicher freigegeben wird. Hat nichts mit dem Analyseprozess zu tun und taucht daher nicht in der html auf.
+Bestandteile_Motor &lt;- NULL
+Bestandteile_Schaltung &lt;- NULL
+Bestandteile_K1BE1 &lt;- NULL
+Bestandteile_K1BE2 &lt;- NULL
+Bestandteile_K1DI1 &lt;- NULL
+Bestandteile_K1DI2 &lt;- NULL
+Bestandteile_K3AG1 &lt;- NULL
+Bestandteile_K3AG2 &lt;- NULL
+Bestandteile_K3SG1 &lt;- NULL
+Bestandteile_K3SG2 &lt;- NULL
+Fahrzeug_Komponenten_Typ &lt;- NULL</code></pre>
 </div>
-<div id="zuordnen-der-teile-der-produktionskette" class="section level3">
-<h3>Zuordnen der Teile der Produktionskette</h3>
+<div id="nachverfolgen-der-produktionskette" class="section level3">
+<h3>Nachverfolgen der Produktionskette</h3>
 <p>In diesem Teilschritt werden allen Schritten in der Produktionskette
 bis zum Verteilerzentrum die Orte sowie die dazugehörigen Längen und
 Breiten gerade hinzugeordnet. Dabei werden hier die Werke und das
@@ -866,7 +944,10 @@ Buchstabe “O” aus den Einträgen entfernt wird und in den anderen beiden
 Data Frames der Spalteninhalt zu <em>character</em> umgewandelt wird.
 Die Wahl dieses Lösungsansatzes hat einen weiteren Grund, da das “O”
 auch nicht in der Werknummer innerhalb der <code>Fahrzeug-ID</code>
-auftritt und die Fahrzeug-ID als <em>character</em> gespeichert ist.</p>
+auftritt und die Fahrzeug-ID als <em>character</em> gespeichert ist.
+Aufgrund der Tatsache das es sich hier um 3 Data Frames mit
+unterschiedlichen Problemen handelt wird der <em>Tidy</em>-Prozess
+diesmal nicht als Funktion implementiert.</p>
 <pre class="r"><code># Entfernt den Umlaut aus dem Spaltennamen, indem ein neuer zugewiesen wird
 colnames(Tier1_Werke)[5] &lt;- &quot;Laengengrad&quot;
 colnames(Tier2_Werke)[5] &lt;- &quot;Laengengrad&quot;
@@ -882,29 +963,13 @@ OEM_Werke$Werk &lt;- gsub(&quot;O&quot;, &quot;&quot;, OEM_Werke$Werk)
 Tier1_Werke$Werk &lt;- as.character(Tier1_Werke$Werk)
 Tier2_Werke$Werk &lt;- as.character(Tier2_Werke$Werk)</code></pre>
 <p>Zuerst wird <code>Tier2_Werke</code> gesäubert, da Spalten, die nur
-<em>Na</em> als Eintrag besitzen, leicht zu entfernen sind.</p>
+<em>NA</em> als Eintrag besitzen, leicht zu entfernen sind.</p>
 <pre class="r"><code># Entfernt alle Spalten des Data Frames, welche nur NA beinhalten
 Tier2_Werke &lt;- Tier2_Werke %&gt;%
   select(where(~ !all(is.na(.))))</code></pre>
 <p>Ähnlich lassen sich auch alle Zeilen entfernen, welche nur aus
-<em>NA</em> bestehen. Wird allerdings die Zusammenfassung erneut
-betrachtet, fällt auf, dass es ein Werk gibt, zu welchem kein Längen-
-und Breitengrad vorliegt. In diesem Fall ist es zunächst relevant, zu
-klären, um welches Werk es sich handelt.</p>
-<pre class="r"><code># Zur Betrachtung des Werks ohne Breiten- und Längengrad
-Werk_ohne_Information &lt;- Tier1_Werke %&gt;% filter(is.na(Breitengrad) &amp; is.na(Breitengrad) &amp; !is.na(Werk))
-str(Werk_ohne_Information, give.attr = FALSE)</code></pre>
-<pre><code>## spc_tbl_ [1 × 5] (S3: spec_tbl_df/tbl_df/tbl/data.frame)
-##  $ PLZ        : chr NA
-##  $ ORT        : chr NA
-##  $ Werk       : chr &quot;2193&quot;
-##  $ Breitengrad: num NA
-##  $ Laengengrad: num NA</code></pre>
-<p>Da es zu diesem Werk weder Längen- noch Breitengrad sowie PLZ und Ort
-gibt, wird dieser Wert ausgeschlossen. Zudem werden damit auch alle
-Zeilen ausgeschlossen, welche komplett leer sind. Am Ende werden die
-drei Data Frames zu einem einzigen zusammengefügt und noch die Spalte
-<code>PLZ</code> entfernt, da diese nicht benötigt wird.</p>
+<em>NA</em> bestehen, beziehungsweise welche aufgrund dem Fehlen von
+relevanten Daten nicht ausgewertet werden können.</p>
 <pre class="r"><code># Entfernt die nicht benutzbaren Zeilen des Data Frames Tier1_Werk
 Tier1_Werke &lt;- Tier1_Werke %&gt;%
   filter(!is.na(PLZ) &amp; !is.na(ORT) &amp; !is.na(Breitengrad) &amp; !is.na(Breitengrad))
@@ -1012,8 +1077,8 @@ Fahrzeuge$...1 &lt;- NULL
 Fahrzeuge$Zulassung &lt;- NULL</code></pre>
 <p>Nachdem nun die Ortsnamen vorhanden sind, wird mit dem Data Frame
 <code>Gemeinden</code> die jeweilige Längen- und Breitengrade
-zugewiesen. Dies wird getan um anschließend das naheste Verteilerzentrum
-zu bestimmen.</p>
+zugewiesen. Dies wird getan um anschließend das zuständige
+Verteilerzentrum zu bestimmen.</p>
 <pre class="r"><code># PLZ der Zulassungsorte werden hinzugefügt
 Fahrzeuge &lt;- Fahrzeuge %&gt;%
   left_join(Gemeinden, by = c(&quot;Gemeinden&quot; = &quot;Gemeinde&quot;))
@@ -1022,84 +1087,160 @@ Fahrzeuge &lt;- Fahrzeuge %&gt;%
 Fahrzeuge$Zulassung &lt;- NULL
 Fahrzeuge$X &lt;- NULL
 Fahrzeuge$...1 &lt;- NULL
-Fahrzeuge$Postleitzahl &lt;- NULL
 Fahrzeuge$Gemeinden &lt;- NULL
+Fahrzeuge$Laengengrad &lt;- NULL
+Fahrzeuge$Breitengrad &lt;- NULL
 
 # Spaltenname Postleitzahl wird zu PLZ_Zulassung geändert
-Fahrzeuge &lt;- rename(Fahrzeuge, Zulassung_Breitengrad = Breitengrad, Zulassung_Laengengrad = Laengengrad)
+Fahrzeuge &lt;- rename(Fahrzeuge, PLZ_Zulassung = Postleitzahl)
 
 # Entferne Data Frames welche nicht mehr benötigt werden
 Zulassungen &lt;- NULL
-Gemeinden &lt;- NULL</code></pre>
+Gemeinden &lt;- NULL
+
+# Filtere alle Fahrzeuge deren Zulassungsgemeinde nicht im Data Frame Gemeinden vorkommt
+Fahrzeuge &lt;- Fahrzeuge %&gt;%
+  filter(!is.na(PLZ_Zulassung))</code></pre>
 <p>Das Verteilerzentrum, von welchem aus das Fahrzeug an den Kunden
-geliefert wird befindet sich bekanntlicherweise in einer der
-Landeshauptstädten. Genau genommen in der am nahesten liegenden
-Landeshauptstadt. Um diese zu bestimmen, benötigen wir zunächst das Data
-Frame was die Informationen der Verteilzentren beinhaltet.</p>
+geliefert wird befindet sich bekannterweise in einer der
+Landeshauptstädten. Genau genommen in der Landeshauptstadt des
+Bundeslandes in welchem das Fahrzeug zugelassen wurde.. Um die korrekte
+Landeshauptstadt zu bestimmen, benötigen wir zunächst das Data Frame was
+die Informationen der Verteilerzentren beinhaltet.</p>
 <pre class="r"><code># Definiere die Spalten des neuen Data Frames
-Zentrum_ID = c(1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16)
-Landeshauptstaedte &lt;- c(&quot;Stuttgart&quot;, &quot;München&quot;, &quot;Berlin&quot;, &quot;Potzdam&quot;, &quot;Bremen&quot;, &quot;Hamburg&quot;, &quot;Wiesbaden&quot;, &quot;Schwerin&quot;, &quot;Hannover&quot;, &quot;Düsseldorf&quot;, &quot;Mainz&quot;, &quot;Saarbrücken&quot;, &quot;Dresden&quot;, &quot;Magdeburg&quot;, &quot;Kiel&quot;, &quot;Erfurt&quot;)
+Bundesland &lt;- c(&quot;Baden-Württemberg&quot;, &quot;Bayern&quot;, &quot;Berlin&quot;, &quot;Brandenburg&quot;, &quot;Bremen&quot;, &quot;Hamburg&quot;, &quot;Hessen&quot;, &quot;Mecklenburg-Vorpommern&quot;, &quot;Niedersachsen&quot;, &quot;Nordrhein-Westfalen&quot;, &quot;Rheinland-Pfalz&quot;, &quot;Saarland&quot;, &quot;Sachsen&quot;, &quot;Sachsen-Anhalt&quot;, &quot;Schleswig-Holstein&quot;, &quot;Thüringen&quot;)
+Landeshauptstadt &lt;- c(&quot;Stuttgart&quot;, &quot;München&quot;, &quot;Berlin&quot;, &quot;Potzdam&quot;, &quot;Bremen&quot;, &quot;Hamburg&quot;, &quot;Wiesbaden&quot;, &quot;Schwerin&quot;, &quot;Hannover&quot;, &quot;Düsseldorf&quot;, &quot;Mainz&quot;, &quot;Saarbrücken&quot;, &quot;Dresden&quot;, &quot;Magdeburg&quot;, &quot;Kiel&quot;, &quot;Erfurt&quot;)
 Breitengrad_Landeshauptstadt &lt;- c(48.77583158477472, 48.13472206859464, 52.52051947074332, 52.391189865333885, 53.07951432531723, 53.55315611224365, 50.077741516458964, 53.63495268897543, 52.375446085617185, 51.218989629792084, 49.99229307355018, 49.23726567094803, 51.05069746644963, 52.111602352503844, 54.32396850281631, 50.985885061128855)
 Laengengrad_Landeshauptstadt &lt;- c(9.182945752807525, 11.575135845604134, 13.402751162366114, 13.064134216492919, 8.807689120008863, 9.999911552513826, 8.236678303273848, 11.394639459167713, 9.717867446131041, 6.789622783129996, 8.251454863053482, 7.000045648752701, 13.745117803668132, 11.605099388980966, 10.124301788351996, 11.02836768603545)
 
 # Erzuge das Data Frame
-Verteilerzentren &lt;- data.frame(Zentrum_ID, Landeshauptstaedte, Breitengrad_Landeshauptstadt, Laengengrad_Landeshauptstadt)</code></pre>
-<p>Da diese Zuweisung für jedes Fahrzeug erfolgen muss, wird folgende
-Funktion deklariert.</p>
-<pre class="r"><code>get_Verteilzentrum &lt;- function(breitengrad, laengengrad, Zentren){
-  Zentren &lt;- Zentren %&gt;%
-    mutate(dist = distHaversine(cbind(Zentren$Laengengrad_Landeshauptstadt, Zentren$Breitengrad_Landeshauptstadt), cbind(laengengrad, breitengrad)))
-  shortest_dist = min(Zentren$dist)
-  Zentren &lt;- Zentren %&gt;% filter(dist == shortest_dist)
-  return(Zentren$Zentrum_ID)
-}
+Verteilerzentren &lt;- data.frame(Bundesland, Landeshauptstadt, Breitengrad_Landeshauptstadt, Laengengrad_Landeshauptstadt)</code></pre>
+<p>Diese Data Frame wird erstellt und nicht importiert das diese Daten
+in dem gegebenen Datensatz nicht vorhanden sind. Die Zuteilung der
+Landeshauptstädte an die Bundesländer ist unter Verwendung von
+Allgemeinwissen erfolgt. Die dazugehörigen Breiten- und Längengrade
+wurden, wie sie im Data Frame vorliegen, <em>Google Maps</em> entnommen.
+Mit diesem Data Frame können den Fahrzeugen über das Bundesland ihrer
+Zulassung das jeweilige Verteilerzentrum zugeordnet werden. Allerdings
+ist aktuell nur die Information vorhanden in welcher Postleitzahl das
+Fahrzeug zugelassen wurde, und nicht in welchem Bundesland. Daher muss
+das Bundesland in welchem das Fahrzeug zugelassen wurde, über die
+Postleitzahl der Zulassungsgemeinde zugeordnet werden. Dafür wird eine
+<a href="https://excel-karte.de/wp-content/uploads/2016/12/Liste-der-PLZ-in-Excel-Karte-Deutschland-Postleitzahlen.xlsx">Excel-Datei
+mit dem Namen
+“Liste-der-PLZ-in-Excel-Karte-Deutschland-Postleitzahlen”</a> verwendet.
+Diese liegt im Ordner <code>Additional_Files</code> und wird von dort
+Importiert.</p>
+<pre class="r"><code># Deklariere den Pfad zur Excel-Datei
+path_PLZ_Bundeslaender &lt;- file.path(getwd(), &quot;Additional_Files&quot;, &quot;Liste-der-PLZ-in-Excel-Karte-Deutschland-Postleitzahlen.xlsx&quot;)
 
+# Lade die Excel-Datei als Dataframe
+PLZ_Bundeslaender &lt;- read_excel(path_PLZ_Bundeslaender)
+
+# Betrachte die Struktur der geladenen Datei
+str(PLZ_Bundeslaender)</code></pre>
+<pre><code>## tibble [8,196 × 4] (S3: tbl_df/tbl/data.frame)
+##  $ PLZ       : num [1:8196] 1067 1069 1097 1099 1108 ...
+##  $ Bundesland: chr [1:8196] &quot;Sachsen&quot; &quot;Sachsen&quot; &quot;Sachsen&quot; &quot;Sachsen&quot; ...
+##  $ Kreis     : chr [1:8196] &quot;Dresden&quot; &quot;Dresden&quot; &quot;Dresden&quot; &quot;Dresden&quot; ...
+##  $ Typ       : chr [1:8196] &quot;Stadt&quot; &quot;Stadt&quot; &quot;Stadt&quot; &quot;Stadt&quot; ...</code></pre>
+<p>Erkennbar sind die Spaltnamen sowie zu mindestens die ersten beiden
+Zeilen nicht in einem nicht verwendbaren Zustand. Daher wird dem Data
+Frame <code>PLZ_Bundeslaender</code> zuerst neue Spaltennamen zugewiesen
+und anschließend alle Zeilen entfernt, in welchem mindestens ein Eintrag
+fehlt, da diese nicht verwendet werden können.</p>
+<pre class="r"><code># Zuweisung der neuen Spaltennamen
+PLZ_Bundeslaender$Kreis &lt;- NULL
+PLZ_Bundeslaender$Typ &lt;- NULL
+#new_col_names_Excel &lt;- c(&quot;PLZ&quot;, &quot;Bundesland&quot;)
+#colnames(PLZ_Bundeslaender) &lt;- new_col_names_Excel
+
+
+# Typzuweisung da beide Spalten in beiden Data Frames kompatibel sind.
+PLZ_Bundeslaender$PLZ &lt;- as.double(PLZ_Bundeslaender$PLZ)
+
+# Entfernen der Zeilen in welchen Informationen fehlen
+PLZ_Bundeslaender &lt;- PLZ_Bundeslaender %&gt;%
+  filter(!is.na(PLZ) &amp; !is.na(Bundesland))</code></pre>
+<p>Jetzt ist das Data Frame <code>PLZ_Bundeslaender</code> in einem
+verwendbaren Zustand und kann verwendet werden um zu bestimmen in
+welchem Bundesland das Fahrzeug zugelassen wurde.</p>
+<pre class="r"><code># Weise den Fahrzeugen das Bundesland zu in welchem sie zugelassen wurden und in welchem ihr Verteilerzentrum steht.
 Fahrzeuge &lt;- Fahrzeuge %&gt;%
-  mutate(Zentrum_ID = map2(Fahrzeuge$Zulassung_Breitengrad, Fahrzeuge$Zulassung_Laengengrad, get_Verteilzentrum, Zentren = Verteilerzentren))</code></pre>
-<p>Anschließend wird dann der ´Zentrum_ID´ der Ortsname, sowie Längen-
-und Breitengrad zugewiesen.</p>
-<pre class="r"><code>Fahrzeuge$Zulassung_Laengengrad &lt;- NULL
-Fahrzeuge$Zulassung_Breitengrad &lt;- NULL
+  left_join(PLZ_Bundeslaender, by = c(&quot;PLZ_Zulassung&quot; = &quot;PLZ&quot;))</code></pre>
+<p>Nachdem die Zuweisung des Bundeslandes stattgefunden hat, kann nun
+auch die Position des Verteilerzentrum dem Fahrzeug zugewiesen
+werden.</p>
+<pre class="r"><code># Nicht benötigte Spalte werden entfernt
+Fahrzeuge$PLZ &lt;- NULL
 
-Fahrzeuge$Zentrum_ID &lt;- as.double(Fahrzeuge$Zentrum_ID)
+# Der Typ dieser Spalte wird geändert damit diese Spalte in Fahrzeuge und Verteilerzentren, denselben Typ hat
+#Fahrzeuge$Zentrum_ID &lt;- as.double(Fahrzeuge$Zentrum_ID)
 
+# Fügt die Spalten aus Verteilerzentren dem Dataframe Fahrzeuge hinzu
 Fahrzeuge &lt;- Fahrzeuge %&gt;%
-  left_join(Verteilerzentren, by = &quot;Zentrum_ID&quot;)</code></pre>
-<p>Und dann werden auch noch alle Distanzen berechnet</p>
+  left_join(Verteilerzentren, by = &quot;Bundesland&quot;)
+
+#Entferne nicht benötigte Spalte
+Fahrzeuge$Bundesland &lt;- NULL</code></pre>
+<p>Anschließend wird damit die Distanz von den Tier1-Werken, in welchen
+die Komponentenbestandteile produziert werden, zu den Tier2-Werke, in
+welchen die Komponenten produziert werden, die Distanz von den
+Tier2-Werken zu den OEM-Werken, in welchen die Fahrzeuge produziert
+werden und die Distanz von den OEM-Werken zu den Verteilerzentren
+berechnet.</p>
 <pre class="r"><code>Fahrzeuge &lt;- Fahrzeuge %&gt;%
+  # Fügt folgende Spalten dem Data Frame Fahrzeuge hinzu
   mutate(
-    # Distanz zwischen Einzelteilen und Motor-Werk
-    Dist_T1_Motor = distHaversine(cbind(T1_Motor_Werk_Laengengrad, T1_Motor_Werk_Breitengrad),
-                                  cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
-    Dist_T2_Motor = distHaversine(cbind(T2_Motor_Werk_Laengengrad, T2_Motor_Werk_Breitengrad),
-                                  cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
-    Dist_T3_Motor = distHaversine(cbind(T3_Motor_Werk_Laengengrad, T3_Motor_Werk_Breitengrad),
-                                  cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
-    Dist_T4_Motor = distHaversine(cbind(T4_Motor_Werk_Laengengrad, T4_Motor_Werk_Breitengrad),
-                                  cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
+    # Berechnet die Distanz von den Einzelteilwerken zum Komponentenwerk
+    Dist_Teile = rowSums(cbind(
+      distHaversine(cbind(T1_Motor_Werk_Laengengrad, T1_Motor_Werk_Breitengrad),
+                    cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
+      distHaversine(cbind(T2_Motor_Werk_Laengengrad, T2_Motor_Werk_Breitengrad),
+                    cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
+      distHaversine(cbind(T3_Motor_Werk_Laengengrad, T3_Motor_Werk_Breitengrad),
+                    cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
+      distHaversine(cbind(T4_Motor_Werk_Laengengrad, T4_Motor_Werk_Breitengrad),
+                    cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
+
+      distHaversine(cbind(T1_Schaltung_Werk_Laengengrad, T1_Schaltung_Werk_Breitengrad),
+                    cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
+      distHaversine(cbind(T2_Schaltung_Werk_Laengengrad, T2_Schaltung_Werk_Breitengrad),
+                    cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
+      distHaversine(cbind(T3_Schaltung_Werk_Laengengrad, T3_Schaltung_Werk_Breitengrad),
+                    cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad))
+    )),
     
-    # Distanz zwischen Einzelteilen und Schaltung-Werk
-    Dist_T1_Schaltung = distHaversine(cbind(T1_Schaltung_Werk_Laengengrad, T1_Schaltung_Werk_Breitengrad),
-                                      cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
-    Dist_T2_Schaltung = distHaversine(cbind(T2_Schaltung_Werk_Laengengrad, T2_Schaltung_Werk_Breitengrad),
-                                      cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
-    Dist_T3_Schaltung = distHaversine(cbind(T3_Schaltung_Werk_Laengengrad, T3_Schaltung_Werk_Breitengrad),
-                                      cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
+    # Berechnet die Distanz von den Komponentenwerk zum OEM-Werk
+    Dist_Komponenten = rowSums(cbind(
+      distHaversine(cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad),
+                    cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad)),
+      distHaversine(cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad),
+                    cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad))
+    )),
     
-    # Distanz zwischen Motor-Werk und Fahrzeug-Werk
-    Dist_Motor_Fahrzeug = distHaversine(cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad),
-                                        cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad)),
-    
-    # Distanz zwischen Schaltung-Werk und Fahrzeug-Werk
-    Dist_Schaltung_Fahrzeug = distHaversine(cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad),
-                                            cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad)),
-    
-    # Distanz zwischen Fahrzeug-Werk und Verteilerzentrum
-    Dist_Fahrzeug_Vertrieb = distHaversine(cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad),
-                                           cbind(Laengengrad_Landeshauptstadt, Breitengrad_Landeshauptstadt))
+    # Berechnet die Distanz von den OEM-Werk zum Verteilerzentrum
+    Dist_OEM_Vertrieb = distHaversine(cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad),
+                                      cbind(Laengengrad_Landeshauptstadt, Breitengrad_Landeshauptstadt)),
+    # Berechnet die Gesamtdistanz
+    Dist_Gesamt = rowSums(cbind(Dist_Teile, Dist_Komponenten, Dist_OEM_Vertrieb))
   )</code></pre>
-<p>Dieser Code ist zum Speichern des Datensatzes</p>
-<pre class="r"><code>path_Finaler_Datensatz &lt;- file.path(getwd(), &quot;Finaler_Datensatz_Gruppe_14.csv&quot;)
+<p>Abschließend wird noch der Typ des Fahrzeuges in eine eigene Spalte
+extrahiert, damit die Fahrzeuge in der App nach diesem gruppiert werden
+können.</p>
+<pre class="r"><code># Erstellt eine eigene Spalte für den Typ des Fahrzeuges
+neue_spalten &lt;- c(&quot;Typ&quot;, &quot;Hersteller&quot;, &quot;Werk_&quot;, &quot;Serie&quot;)
+Fahrzeuge &lt;- Fahrzeuge %&gt;%
+  separate(&quot;ID_Fahrzeug&quot;, sep = &quot;-&quot;, into = neue_spalten, remove = FALSE) %&gt;%
+    select(-all_of(neue_spalten[c(2, 3, 4)]))</code></pre>
+<p>Nachdem alle Daten erfasst wurden, wird der finale Datensatz im
+Arbeitsordner als CSV-Datei mit dem Namen
+<code>Finaler_Datensatz_Gruppe_14</code> und Trennzeichen <code>;</code>
+gespeichert.</p>
+<pre class="r"><code># Deklariere Pfad
+path_Finaler_Datensatz &lt;- file.path(getwd(), &quot;Finaler_Datensatz_Gruppe_14.csv&quot;)
+
+# Schreibe das Data Frame in die CSV-Datei
 write_delim(Fahrzeuge, path_Finaler_Datensatz, delim = &quot;;&quot;)</code></pre>
 </div>
 </div>
