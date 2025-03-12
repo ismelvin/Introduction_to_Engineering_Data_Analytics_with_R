@@ -27,54 +27,69 @@ Zur Beantwortung der ersten Teilaufgabe werden vorerst die benötigten Daten auf
 path_Komponente_K7 <- file.path(getwd(), "Data", "Logistikverzug", "Komponente_K7.csv")
 path_Logistikverzug_K7 <- file.path(getwd(), "Data", "Logistikverzug", "Logistikverzug_K7.csv")
 ```
-Die Dateien werden zunächst in Data Frames eingelesen
+Die Dateien werden zunächst in Data Frames eingelesen, wobei die Spalte, die die Zeilen zählt, entfernt wird.
 ```{r warning=FALSE, message=FALSE}
 DF_Komponente_K7 <- read_csv2(
   path_Komponente_K7,
-  col_names = c("N", "ID", "Produktionsdatum", "Herstellernummer", "Werksnummer", "Fehlerhaft"), 
-  skip = 1
+  col_names = c("N", "IDNummer", "Produktionsdatum", "Herstellernummer", "Werksnummer", "Fehlerhaft"), 
+  skip = 1       #Spaltennamen werden übersprungen
   )
+DF_Komponente_K7$N <- NULL    # Löschen der Spalte, die die Zeilen zählt
 DF_Logistikverzug_K7 <- read_csv2(
   path_Logistikverzug_K7,
-  col_names = c("N", "ID", "Wareneingang", "Herstellernummer", "Werksnummer", "Fehlerhaft"),
+  col_names = c("N", "IDNummer", "Wareneingang", "Herstellernummer", "Werksnummer", "Fehlerhaft"),
   skip = 1
   )
+DF_Logistikverzug_K7$N <- NULL
 ```
 und die Struktur dessen untersucht.
 ```{r warning=FALSE, message=FALSE}
 str(DF_Komponente_K7, give.attr = FALSE)
 str(DF_Logistikverzug_K7, give.attr = FALSE)
 ```
-
-Das Datumsformat in `DF_Logistikverzug_K7` ist %d.%m.%Y. Wir konvertieren es in das Date-Format.
+Das Datumsformat von `Wareneingang` in `DF_Logistikverzug_K7` ist kein `Date` Objekt, sondern `chr`, sodass dieser konvertiert werden muss. Des Weiteren besitzt der String die Form `"DD-MM-YYYY"`, wohingegen `Produktionsdatum` in `DF_Komponente_K7` von der Form `"YYYY-MM-DD"` ist, sodass dies auch vereinheitlicht werden muss.
 ```{r warning=FALSE, message=FALSE}
 DF_Logistikverzug_K7 <- DF_Logistikverzug_K7 %>%
     mutate(
         Wareneingang = as.Date(Wareneingang, format = "%d.%m.%Y")
     )
 ```
-```{r warning=FALSE, message=FALSE}
-str(DF_Logistikverzug_K7, give.attr = FALSE)
-```
-
-Wir führen die Data Frames `DF_Logistikverzug_K7` und `DF_Komponente_K7` auf Basis der Spalte "ID" mit einem `inner_join()` zusammen. Dadurch entsteht ein einziges Data Frame.
+Wir führen die Data Frames `DF_Logistikverzug_K7` und `DF_Komponente_K7` auf Basis der Spalten `IDNummer`, `Herstellernummer`, `Werksnummer` und `Fehlerhaft` mit einem `inner_join()` zusammen, da diese alle identisch sind.
 ```{r warning=FALSE, message=FALSE}
 DF_Logistikverzug_Komponente_Merged <- inner_join(
   DF_Logistikverzug_K7, 
   DF_Komponente_K7, 
-  by = c("ID" = "ID")
+  by = c("IDNummer", "Herstellernummer", "Werksnummer", "Fehlerhaft")
   )
 ```
+#```{r warning=FALSE, message=FALSE}
+#str(DF_Logistikverzug_Komponente_Merged, give.attr = FALSE)
+#```
+Es wird nun eine Spalte hinzugefügt, die den Logistikverzug des jeweiligen Teils beinhaltet. Um dieser zu berechnen, wird gezählt, wie viele Wochentage es zwischen dem Versanddatum und dem Wareneingangsdatum gibt. Es müssen allerdings bei der Bestimmung des Versanddatums einige Dinge beachtet werden. Es ist nämlich so, dass der Hersteller das Teil am auf den Produktionstag folgenden Werktag an die Logistikabteilung übergibt und die Versandvorbereitung diesen ganzen Werktag beansprucht. Der Versandstag wird also der darauffolgende Werktag. Es müssen also gewisse Fallunterscheidungen getroffen werden, basierend auf welchem Wochentag das Produktionsdatum entspricht und wie mit den Wochenendentagen umgegangen wird, die sich in dem Code deutlich machen (es wird die Fünf-Tage-Woche angenommen).
 ```{r warning=FALSE, message=FALSE}
-str(DF_Logistikverzug_Komponente_Merged, give.attr = FALSE)
-```
-Um nun den Logistikverzug zu berechnen, wird das Produktionsdatum von dem Wareneingang abgezogen. Es ist aber so, dass die Versandvorbereitung den ganzen Werktag nach dem Produktionstag beansprucht, sodass für die Ermittlung des richtigen Verzuges ein weiterer Tag abgezogen wird.
-```{r warning=FALSE, message=FALSE}
+# Eine Funktion wird definiert, die die Anzahl an Wochentage zwischen dem Versanddatum und dem Wareneingangsdatum zählt. Sie arbeitet vektorisiert, sodass sie in mutate aufgerufen werden kann
+shipping_delay <- function(prod_date, arrival_date){
+  dispatch_date <- case_when(   # case_when vektorisiert den Vorgang
+    weekdays(prod_date) == "Thursday" ~ prod_date + 4,  # Auf Montag gesetzt
+    weekdays(prod_date) == "Friday" ~ prod_date + 4,    # Auf Dienstag gesetzt
+    weekdays(prod_date) == "Saturday" ~ prod_date + 3,  # "                  "
+    TRUE ~ prod_date + 2 # Auf den zwei Tage späteren Versandtag gesetzt
+  )
+  dispatch_date <- as.Date(dispatch_date, origin = "1970-01-01")
+  print(head(dispatch_date))
+  
+  count_workdays <- mapply(function(dispatch, arrival) {
+  sum(!weekdays(seq(dispatch, arrival, by = "day")) %in% c("Saturday", "Sunday"))
+  }, dispatch_date, arrival_date)
+  # Berechnet, wie viele Arbeitstage es zwischen den beiden Daten gibt. Alle Daten von dispatch_date bis arrival_date werden als Vektor aufgefasst (seq) und dann ihrem entsprechenden Wochentag zugeordnet (weekdays). Diese Sequenz wird zu einem Booleanvektor durch den Vergleich mit c("Saturday", "Sunday"), sodass die Summation aller Einträge die Anzahl an TRUEs und somit Wochentage zurückgibt. Durch mapply() wird der ganze Vorgang paarweise auf die jeweiligen Einträge der zwei Vektoren angewandt.
+  return(count_workdays)
+}
+
+# Mithilfe von shipping_delay wird der Mutate-Schritt ausgeführt
 DF_Logistikverzug_Komponente_Merged <- DF_Logistikverzug_Komponente_Merged  %>% 
-    mutate(
-        Logistikverzug_Datum = as.numeric(Wareneingang - Produktionsdatum - 1)
-    )
+    mutate(Logistikverzug = shipping_delay(Produktionsdatum, Wareneingang))
 ```
+Das endgültige Data Frame hat dann folgende Struktur:
 ```{r warning=FALSE, message=FALSE}
 str(DF_Logistikverzug_Komponente_Merged, give.attr = FALSE)
 ```
