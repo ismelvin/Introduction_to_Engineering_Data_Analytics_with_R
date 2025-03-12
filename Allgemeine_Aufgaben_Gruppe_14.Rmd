@@ -8,41 +8,45 @@ output: html_document
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 ```
-Es werden vorerst die notwendigen Pakete geladen. Damit dies rechnerunabhängig geschieht, wird untersucht, ob das Paket `install.load` auf dem Rechner vorhanden ist und wenn nicht, wird der installiert. Danach werden anhand seiner Funktion `install_load` die Pakete `plotly` und `tidyverse` geladen bzw. installiert und dann geladen, wenn sie nicht bereits installiert waren.
+Bevor jegliche Beantwortung von Fragen erfolgt, werden die notwendigen Pakete `tidyverse` und `plotly` geladen, und zwar nach dem gleichen Prinzip wie in der Case Study.
 
 ```{r warning = FALSE, message = FALSE}
-# Laden die erforderlichen Pakete
+# Lädt die erforderlichen Pakete
 if (!require(install.load)){
   install.packages("install.load")
 }
 library(install.load)
-install_load("plotly")
 install_load("tidyverse")
+install_load("plotly")
 ```
 #### 1) Logistik spielt in der Produktentwicklung der Automobilindustrie eine immer größer werdende Rolle. So müssen vom Lieferanten produzierte Teile zunächst zum OEM geliefert werden, bevor sie eingebaut werden können. Was auf den ersten Blick logisch erscheint, sollte für eine professionelle Organisation unbedingt näher analysiert werden. Erstellen Sie deshalb eine Verteilung für den Logistikverzug von Komponente „K7“. Nutzen Sie hierfür das Produktionsdatum aus dem Datensatz “Komponente_K7.csv” und das Wareneingangsdatum aus “Logistikverzug_K7.csv”. Sie können davon ausgehen, dass der Hersteller das Teil am auf den Produktionstag folgenden Werktag an die Logistikabteilung übergibt. Für die Versandvorbereitung wird ein Werktag benötig. Erstellen Sie für die Modellbildung in R einen neuen Datensatz “Logistikverzug”, der die benötigten Informationen aus beiden Datensätzen enthält.
 
-Wir importieren die Dateien "Komponente_K7.csv und" "Logistikverzug_K7.csv".
+Zur Beantwortung der ersten Teilaufgabe werden vorerst die benötigten Daten aufbereitet. Diese werden also demnächst importiert, wofür zuerst die Pfade deklariert werden.
+```{r warning=FALSE, message=FALSE}
+# Deklarierung der Pfade
+path_Komponente_K7 <- file.path(getwd(), "Data", "Logistikverzug", "Komponente_K7.csv")
+path_Logistikverzug_K7 <- file.path(getwd(), "Data", "Logistikverzug", "Logistikverzug_K7.csv")
+```
+Die Dateien werden zunächst in Data Frames eingelesen
 ```{r warning=FALSE, message=FALSE}
 DF_Komponente_K7 <- read_csv2(
-  "Data\\Logistikverzug\\Komponente_K7.csv",
-  col_names = c("ID", "IDNummer", "Produktionsdatum", "Herstellernummer", "Werksnummer", "Fehlerhaft"), 
+  path_Komponente_K7,
+  col_names = c("N", "ID", "Produktionsdatum", "Herstellernummer", "Werksnummer", "Fehlerhaft"), 
   skip = 1
   )
 DF_Logistikverzug_K7 <- read_csv2(
-  "Data\\Logistikverzug\\Logistikverzug_K7.csv",
-  col_names = c("ID", "IDNummer", "Wareneingang", "Herstellernummer", "Werksnummer", "Fehlerhaft"),
+  path_Logistikverzug_K7,
+  col_names = c("N", "ID", "Wareneingang", "Herstellernummer", "Werksnummer", "Fehlerhaft"),
   skip = 1
   )
 ```
+und die Struktur dessen untersucht.
 ```{r warning=FALSE, message=FALSE}
 str(DF_Komponente_K7, give.attr = FALSE)
-```
-```{r warning=FALSE, message=FALSE}
 str(DF_Logistikverzug_K7, give.attr = FALSE)
 ```
 
-
-Das Datumsformat in Logistikverzug_K7.csv ist %d.%m.%Y. Wir konvertieren es in das Date-Format.
+Das Datumsformat in `DF_Logistikverzug_K7` ist %d.%m.%Y. Wir konvertieren es in das Date-Format.
 ```{r warning=FALSE, message=FALSE}
 DF_Logistikverzug_K7 <- DF_Logistikverzug_K7 %>%
     mutate(
@@ -53,19 +57,18 @@ DF_Logistikverzug_K7 <- DF_Logistikverzug_K7 %>%
 str(DF_Logistikverzug_K7, give.attr = FALSE)
 ```
 
-Wir führen die DataFrames DF_Logistikverzug_K7 und DF_Komponente_K7 auf Basis der Spalte "IDNummer" zusammen. Dadurch entsteht ein einziger DataFrame.
+Wir führen die Data Frames `DF_Logistikverzug_K7` und `DF_Komponente_K7` auf Basis der Spalte "ID" mit einem `inner_join()` zusammen. Dadurch entsteht ein einziges Data Frame.
 ```{r warning=FALSE, message=FALSE}
 DF_Logistikverzug_Komponente_Merged <- inner_join(
   DF_Logistikverzug_K7, 
   DF_Komponente_K7, 
-  by = c("IDNummer" = "IDNummer")
+  by = c("ID" = "ID")
   )
 ```
 ```{r warning=FALSE, message=FALSE}
 str(DF_Logistikverzug_Komponente_Merged, give.attr = FALSE)
 ```
-
-Um den Logistikverzug zu berechnen, ziehen wir das Produktionsdatum von Wareneingang ab. Da die Produktion 1 Tag dauert, subtrahieren wir zusätzlich einen weiteren Tag.
+Um nun den Logistikverzug zu berechnen, wird das Produktionsdatum von dem Wareneingang abgezogen. Es ist aber so, dass die Versandvorbereitung den ganzen Werktag nach dem Produktionstag beansprucht, sodass für die Ermittlung des richtigen Verzuges ein weiterer Tag abgezogen wird.
 ```{r warning=FALSE, message=FALSE}
 DF_Logistikverzug_Komponente_Merged <- DF_Logistikverzug_Komponente_Merged  %>% 
     mutate(
