@@ -12,12 +12,16 @@ knitr::opts_chunk$set(echo = TRUE)
 ## Erstellen des Datensatzes
 Bevor die Shiny App erstellt wird, muss zunächst die Datei `Finaler_Datensatz_Gruppe_14.csv` geschafft werden. Dieser Prozess wird in vier Teilschritte unterteilt. Dabei handelt es sich um das **Filtern nach Fahrzeugen aus 2015**, dem **Zuordnen der Komponenten**, der **Zuordnung der Komponentenbestandteile** und abschließend dem **Zuordnen der Herstellungsorte**. In jedem dieser Schritte finden *Import*, *Tidy*, *Transformations* und auch simple *Visualize* Aktionen statt. Der Prozess wird so aufgeteilt, um den verbrauchten Arbeitsspeicher zu reduzieren und einen übersichtlichen Ablauf zu schaffen.
 
-Bevor allerdings mit den Schritten begonnen wird, wird das `tidyverse` Paket geladen, welches Pakete mit Funktionen für den gesamten Prozess beinhaltet.
+Bevor allerdings mit den Schritten begonnen wird, werden die Pakete `tidyverse`, welches Pakete mit Funktionen für den gesamten Prozess beinhaltet, und `geosphere` geladen. Damit dies rechnerunabhängig geschehen kann, wird zuerst untersucht, ob das Paket `install.load` auf dem Rechner vorhanden ist und wenn nicht, wird der installiert. Danach werden anhand seiner Funktion `install_load` die beiden Pakete geladen bzw. installiert und dann geladen.
 
 ```{r warning = FALSE, message = FALSE}
-# Lade Pakete
-library(tidyverse)
-library(geosphere)
+# Lädt die erforderlichen Pakete
+if (!require(install.load)){
+  install.packages("install.load")
+}
+library(install.load)
+install_load("tidyverse")
+install_load("geosphere")
 ```
 
 ### Filtern nach Fahrzeugen aus 2015
