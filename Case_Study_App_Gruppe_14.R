@@ -81,6 +81,15 @@ ui <- fluidPage(
                                      "Kürzester Materialstrom", 
                                      "Median Materialstrom"),
                          selected = "Längster Materialstrom"),
+      #Auswahl der betrachteten Ebenen
+      checkboxGroupInput("ebenen", 
+                         "Betrachtete Ebenen der Materialströme", 
+                         choices = c("Einzelteilwerk zu Komponentenwerk", 
+                                     "Komponentenwerk zu OEM", 
+                                     "OEM zu Verteilerzentrum"),
+                         selected = c("Einzelteilwerk zu Komponentenwerk", 
+                                      "Komponentenwerk zu OEM", 
+                                      "OEM zu Verteilerzentrum")),
     ),
     mainPanel(
       # Output Karte
@@ -105,46 +114,74 @@ server <- function(input,
     }
   })
   
-  #Funktion zum berechnen des gesamten Materialstroms eines Fahrzeugs
-  calc_material_flow <- function(vehicle){
-    motor_werk <- c(vehicle$ID_Motor_Werk_Laengengrad, vehicle$ID_Motor_Werk_Breitengrad)
-    schaltung_werk <- c(vehicle$ID_Schaltung_Werk_Laengengrad, vehicle$ID_Schaltung_Werk_Breitengrad)
-    fahrzeug_werk <- c(vehicle$ID_Fahrzeug_Werk_Laengengrad, vehicle$ID_Fahrzeug_Werk_Breitengrad)
-    verteilerzentrum <- c(vehicle$Laengengrad_Landeshauptstadt, vehicle$Breitengrad_Landeshauptstadt)
-    
-    #Einzelteil-Transportdistanzen
-    dist_motor <- sapply(1:4, function(i) {
-      m_teil_lng <- vehicle[[paste0("T", i, "_Motor_Werk_Laengengrad")]]
-      m_teil_lat <- vehicle[[paste0("T", i, "_Motor_Werk_Breitengrad")]]
-      distHaversine(m_teil_lng, m_teil_lat, motor_werk[1], motor_werk[2])
-    })
-    
-    dist_schaltung <- sapply(1:4, function(i) {
-      s_teil_lng <- vehicle[[paste0("T", i, "_Schaltung_Werk_Laengengrad")]]
-      s_teil_lat <- vehicle[[paste0("T", i, "_Schaltung_Werk_Breitengrad")]]
-      distHaversine(s_teil_lng, s_teil_lat, schaltung_werk[1], schaltung_werk[2])
-    })
-    
-    # Gesamtdistanz der Komponenten
-    total_dist_comp <- sum(dist_motor) + sum(dist_schaltung)
-    
-    # Distanz zum Fahrzeug-Werk
-    dist_fahrzeug_werk <- calculate_distance(motor_werk[1], motor_werk[2], fahrzeug_werk[1], fahrzeug_werk[2]) + 
-      calculate_distance(schaltung_werk[1], schaltung_werk[2], fahrzeug_werk[1], fahrzeug_werk[2])
-    
-    # Distanz zum Verteilerzentrum
-    dist_verteilerzentrum <- calculate_distance(fahrzeug_werk[1], fahrzeug_werk[2], verteilerzentrum[1], verteilerzentrum[2])
-    
-    # Gesamtdistanz
-    total_distance <- total_dist_comp + dist_fahrzeug_werk + dist_verteilerzentrum
-    return(total_distance)
-  }
-  
   # Reaktive Funktion für das ausgewählte Fahrzeug
   selected_vehicle <- reactive({
     req(input$id)  # Stellt sicher, dass input$id vorhanden ist
+    print(Fahrzeug_Daten[Fahrzeug_Daten$ID_Fahrzeug == input$id, ])
     Fahrzeug_Daten[Fahrzeug_Daten$ID_Fahrzeug == input$id, ]
   })
+  
+  # Ermittelung der Fahrzeuge mit dem Materialstrom welcher in der Summe am längsten, kürzesten oder im Median ist
+  stat_vehicle <-  reactive({
+    req(input$stat)
+    vehicle <- list()
+    if ("Längster Materialstrom" %in% input$stat){
+      vehicle[[length(vehicle) + 1]] <- append(vehicle, Fahrzeug_Daten[which.max(Fahrzeug_Daten$Dist_Gesamt), ])
+    }
+    if ("Kürzester Materialstrom" %in% input$stat){
+      vehicle[[length(vehicle) + 1]] <- append(vehicle, Fahrzeug_Daten[which.min(Fahrzeug_Daten$Dist_Gesamt), ])
+    }
+    if ("Median Materialstrom" %in% input$stat){
+      vehicle[[length(vehicle) + 1]] <- append(vehicle, Fahrzeug_Daten[which.min(abs(Fahrzeug_Daten$Dist_Gesamt - median(Fahrzeug_Daten$Dist_Gesamt, na.rm = TRUE))), ])
+    }
+    
+    vehicle
+  })
+  
+  #funktion zum erstellen der Visualisierung des Materialstroms
+  visualize_path <- function(map, vehicle, color, label){
+    
+    # Einzelteil-Transportlinien zum Motor-Werk
+    motor_werk <- c(vehicle$ID_Motor_Werk_Laengengrad, vehicle$ID_Motor_Werk_Breitengrad)
+    if("Einzelteilwerk zu Komponentenwerk" %in% input$ebenen){
+      for (i in 1:4) {
+        m_teil_lng <- vehicle[[paste0("T", i, "_Motor_Werk_Laengengrad")]]
+        m_teil_lat <- vehicle[[paste0("T", i, "_Motor_Werk_Breitengrad")]]
+      
+        map <- map %>%
+          addPolylines(lng = c(m_teil_lng, motor_werk[1]), lat = c(m_teil_lat, motor_werk[2]), color = color, weight = 2, opacity = 0.7, label = label)
+      }
+    }
+    
+    # Einzelteil-Transportlinien zum Schaltung-Werk
+    schaltung_werk <- c(vehicle$ID_Schaltung_Werk_Laengengrad, vehicle$ID_Schaltung_Werk_Breitengrad)
+    if("Einzelteilwerk zu Komponentenwerk" %in% input$ebenen){
+      for (i in 1:4) {
+        s_teil_lng <- vehicle[[paste0("T", i, "_Schaltung_Werk_Laengengrad")]]
+        s_teil_lat <- vehicle[[paste0("T", i, "_Schaltung_Werk_Breitengrad")]]
+        
+        map <- map %>%
+          addPolylines(lng = c(s_teil_lng, schaltung_werk[1]), lat = c(s_teil_lat, schaltung_werk[2]), color = color, weight = 2, opacity = 0.7, label = label)
+      }
+    }
+    
+    # Komponenten-Transportlinien zum Fahrzeug-Werk
+    fahrzeug_werk <- c(vehicle$ID_Fahrzeug_Werk_Laengengrad, vehicle$ID_Fahrzeug_Werk_Breitengrad)
+    if("Komponentenwerk zu OEM" %in% input$ebenen){
+      map <- map %>%
+        addPolylines(lng = c(motor_werk[1], fahrzeug_werk[1]), lat = c(motor_werk[2], fahrzeug_werk[2]), color = color, weight = 2, opacity = 0.7, label = label) %>%
+        addPolylines(lng = c(schaltung_werk[1], fahrzeug_werk[1]), lat = c(schaltung_werk[2], fahrzeug_werk[2]), color = color, weight = 2, opacity = 0.7, label = label)
+    }
+   
+    # Fahrzeug-Transportlinie zum Verteilerzentrum
+    verteilerzentrum <- c(vehicle$Laengengrad_Landeshauptstadt, vehicle$Breitengrad_Landeshauptstadt)
+    if("OEM zu Verteilerzentrum" %in% input$ebenen){
+      map <- map %>%
+        addPolylines(lng = c(fahrzeug_werk[1], verteilerzentrum[1]), lat = c(fahrzeug_werk[2], verteilerzentrum[2]), color = color, weight = 2, opacity = 0.7, , label = label) 
+    }
+    
+    return(map)
+  }
   
   # Erstelle eine Karte mit Materialflüssen für eingegebene ID
   output$map <- renderLeaflet({
@@ -154,41 +191,33 @@ server <- function(input,
       #addMarkers(lng = 13.4050, lat = 52.5200, popup = "Berlin")
     
     # Materialfluss für Fahrzeug
+    vehicle_color = "blue"
+    vehicle_label = paste("Fahrzeug", input$id)
     if (input$id != "" && input$id %in% Fahrzeug_Daten$ID_Fahrzeug) {
-    vehicle <- selected_vehicle()
-      
-      # Einzelteil-Transportlinien zum Motor-Werk
-      motor_werk <- c(selected_vehicle()$ID_Motor_Werk_Laengengrad, selected_vehicle()$ID_Motor_Werk_Breitengrad)
-      for (i in 1:4) {
-        m_teil_lng <- selected_vehicle()[[paste0("T", i, "_Motor_Werk_Laengengrad")]]
-        m_teil_lat <- selected_vehicle()[[paste0("T", i, "_Motor_Werk_Breitengrad")]]
-        
-        map <- map %>%
-          addPolylines(lng = c(m_teil_lng, motor_werk[1]), lat = c(m_teil_lat, motor_werk[2]), color = "blue", weight = 2, opacity = 0.7)
-      }
-      
-      # Einzelteil-Transportlinien zum Schaltung-Werk
-      schaltung_werk <- c(selected_vehicle()$ID_Schaltung_Werk_Laengengrad, selected_vehicle()$ID_Schaltung_Werk_Breitengrad)
-      for (i in 1:4) {
-        s_teil_lng <- selected_vehicle()[[paste0("T", i, "_Schaltung_Werk_Laengengrad")]]
-        s_teil_lat <- selected_vehicle()[[paste0("T", i, "_Schaltung_Werk_Breitengrad")]]
-        
-        map <- map %>%
-          addPolylines(lng = c(s_teil_lng, schaltung_werk[1]), lat = c(s_teil_lat, schaltung_werk[2]), color = "red", weight = 2, opacity = 0.7)
-      }
-      
-      # Komponenten-Transportlinien zum Fahrzeug-Werk
-      fahrzeug_werk <- c(selected_vehicle()$ID_Fahrzeug_Werk_Laengengrad, selected_vehicle()$ID_Fahrzeug_Werk_Breitengrad)
-      
-      map <- map %>%
-        addPolylines(lng = c(motor_werk[1], fahrzeug_werk[1]), lat = c(motor_werk[2], fahrzeug_werk[2]), color = "green", weight = 2, opacity = 0.7) %>%
-        addPolylines(lng = c(schaltung_werk[1], fahrzeug_werk[1]), lat = c(schaltung_werk[2], fahrzeug_werk[2]), color = "green", weight = 2, opacity = 0.7)
-      
-      # Fahrzeug-Transportlinie zum Verteilerzentrum
-      verteilerzentrum <- c(selected_vehicle()$Laengengrad_Landeshauptstadt, selected_vehicle()$Breitengrad_Landeshauptstadt)
-      map <- map %>%
-        addPolylines(lng = c(fahrzeug_werk[1], verteilerzentrum[1]), lat = c(fahrzeug_werk[2], verteilerzentrum[2]), color = "pink", weight = 2, opacity = 0.7)
+    map <- visualize_path(map, selected_vehicle(), vehicle_color, vehicle_label)
     }
+    
+    stat_labels <- input$stat
+    if (is.null(stat_labels)) {
+      stat_colors <- NULL
+    } else {
+      stat_colors <- c("green", "red", "pink")
+    }
+    if (!is.null(input$stat)) {
+      i <- 1
+      for (vehicle in stat_vehicle()){
+        color <- stat_colors[i] 
+        map <- visualize_path(map, vehicle, color, paste(stat_labels[i]))
+        i <- i + 1
+      }
+    }
+    
+    map <- map %>%
+      addLegend(position = "topright", 
+                colors = c(vehicle_color, stat_colors[1:length(stat_labels)]), 
+                labels = c(vehicle_label, stat_labels),
+                title = "Materialstrom-Kategorien")
+  
     map
   })
   
