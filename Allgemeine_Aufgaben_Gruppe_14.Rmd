@@ -8,23 +8,187 @@ output: html_document
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 ```
+Bevor jegliche Beantwortung von Fragen erfolgt, werden die notwendigen Pakete `tidyverse` und `plotly` geladen, und zwar nach dem gleichen Prinzip wie in der Case Study.
 
-## R Markdown
+```{r warning = FALSE, message = FALSE}
+# Lädt die erforderlichen Pakete
+if (!require(install.load)){
+  install.packages("install.load")
+}
+library(install.load)
+install_load("tidyverse")
+install_load("plotly")
+```
+#### 1) Logistik spielt in der Produktentwicklung der Automobilindustrie eine immer größer werdende Rolle. So müssen vom Lieferanten produzierte Teile zunächst zum OEM geliefert werden, bevor sie eingebaut werden können. Was auf den ersten Blick logisch erscheint, sollte für eine professionelle Organisation unbedingt näher analysiert werden. Erstellen Sie deshalb eine Verteilung für den Logistikverzug von Komponente „K7“. Nutzen Sie hierfür das Produktionsdatum aus dem Datensatz “Komponente_K7.csv” und das Wareneingangsdatum aus “Logistikverzug_K7.csv”. Sie können davon ausgehen, dass der Hersteller das Teil am auf den Produktionstag folgenden Werktag an die Logistikabteilung übergibt. Für die Versandvorbereitung wird ein Werktag benötig. Erstellen Sie für die Modellbildung in R einen neuen Datensatz “Logistikverzug”, der die benötigten Informationen aus beiden Datensätzen enthält.
 
-This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
-
-When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
-
-```{r cars}
-summary(cars)
+Zur Beantwortung der ersten Teilaufgabe werden vorerst die benötigten Daten aufbereitet. Diese werden also demnächst importiert, wofür zuerst die Pfade deklariert werden.
+```{r warning=FALSE, message=FALSE}
+# Deklarierung der Pfade
+path_Komponente_K7 <- file.path(getwd(), "Data", "Logistikverzug", "Komponente_K7.csv")
+path_Logistikverzug_K7 <- file.path(getwd(), "Data", "Logistikverzug", "Logistikverzug_K7.csv")
+```
+Die Dateien werden zunächst in Data Frames eingelesen
+```{r warning=FALSE, message=FALSE}
+DF_Komponente_K7 <- read_csv2(
+  path_Komponente_K7,
+  col_names = c("N", "ID", "Produktionsdatum", "Herstellernummer", "Werksnummer", "Fehlerhaft"), 
+  skip = 1
+  )
+DF_Logistikverzug_K7 <- read_csv2(
+  path_Logistikverzug_K7,
+  col_names = c("N", "ID", "Wareneingang", "Herstellernummer", "Werksnummer", "Fehlerhaft"),
+  skip = 1
+  )
+```
+und die Struktur dessen untersucht.
+```{r warning=FALSE, message=FALSE}
+str(DF_Komponente_K7, give.attr = FALSE)
+str(DF_Logistikverzug_K7, give.attr = FALSE)
 ```
 
-## Including Plots
-
-You can also embed plots, for example:
-
-```{r pressure, echo=FALSE}
-plot(pressure)
+Das Datumsformat in `DF_Logistikverzug_K7` ist %d.%m.%Y. Wir konvertieren es in das Date-Format.
+```{r warning=FALSE, message=FALSE}
+DF_Logistikverzug_K7 <- DF_Logistikverzug_K7 %>%
+    mutate(
+        Wareneingang = as.Date(Wareneingang, format = "%d.%m.%Y")
+    )
+```
+```{r warning=FALSE, message=FALSE}
+str(DF_Logistikverzug_K7, give.attr = FALSE)
 ```
 
-Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.
+Wir führen die Data Frames `DF_Logistikverzug_K7` und `DF_Komponente_K7` auf Basis der Spalte "ID" mit einem `inner_join()` zusammen. Dadurch entsteht ein einziges Data Frame.
+```{r warning=FALSE, message=FALSE}
+DF_Logistikverzug_Komponente_Merged <- inner_join(
+  DF_Logistikverzug_K7, 
+  DF_Komponente_K7, 
+  by = c("ID" = "ID")
+  )
+```
+```{r warning=FALSE, message=FALSE}
+str(DF_Logistikverzug_Komponente_Merged, give.attr = FALSE)
+```
+Um nun den Logistikverzug zu berechnen, wird das Produktionsdatum von dem Wareneingang abgezogen. Es ist aber so, dass die Versandvorbereitung den ganzen Werktag nach dem Produktionstag beansprucht, sodass für die Ermittlung des richtigen Verzuges ein weiterer Tag abgezogen wird.
+```{r warning=FALSE, message=FALSE}
+DF_Logistikverzug_Komponente_Merged <- DF_Logistikverzug_Komponente_Merged  %>% 
+    mutate(
+        Logistikverzug_Datum = as.numeric(Wareneingang - Produktionsdatum - 1)
+    )
+```
+```{r warning=FALSE, message=FALSE}
+str(DF_Logistikverzug_Komponente_Merged, give.attr = FALSE)
+```
+##### a. Wie ist der Logistikverzug verteilt? Begründen Sie Ihre Auswahl und stellen Sie Ihre Vorgehensweise kurz dar.
+Um die Verteilung des Logistikverzugs zu analysieren, erstellen wir einen neuen Datensatz namens **„Logistikverzug_Merged“**, indem wir das Produktionsdatum aus der Datei **„Komponente_K7.csv“** und das Warenannahmedatum aus der Datei **„Logistikverzug_K7.csv“** zusammenführen. Wir berechnen den voraussichtlichen Liefertermin, indem wir 1 Arbeitstage zum Produktionsdatum addieren, und ermitteln den Verzug, indem wir ihn mit dem tatsächlichen Warenannahmedatum vergleichen. Nach der Analyse des Datensatzes bestimmen wir, ob der Verzug einer Normalverteilung, einer rechtsschiefen Verteilung oder einer anderen Verteilung folgt. Die meisten logistischen Verspätungen neigen dazu, einer Poisson- oder Gamma-Verteilung zu entsprechen, aber wir werden Visualisierungsmethoden wie Histogramm und QQ-Plot verwenden, um die genaue Verteilung zu bestimmen. Anhand der Ergebnisse der Analyse können wir Empfehlungen für ein besseres Management der Logistikprozesse geben.
+
+##### b. Wie viel Zeit vergeht mindestens/höchstens zwischen Warenausgang und Wareneingang?
+Um die Minimal- und Maximalwerte zwischen Warenausgang und Wareneingang zu ermitteln, verwenden wir die berechnete Spalte Logistikverzug_Datum und wenden die Funktionen min() und max() darauf an.
+```{r message=FALSE, warning=FALSE}
+Mindestverzug <- min(DF_Logistikverzug_Komponente_Merged$Logistikverzug_Datum, na.rm = TRUE)
+```
+```{r, echo=TRUE}
+Mindestverzug
+```
+```{r message=FALSE, warning=FALSE}
+Höchstverzug <- max(DF_Logistikverzug_Komponente_Merged$Logistikverzug_Datum, na.rm = TRUE)
+```
+```{r, echo=TRUE}
+Höchstverzug
+```
+
+##### c. Bestimmen Sie den Mittelwert des Logistikverzugs.
+Um den Mittelwert zwischen Warenausgang und Wareneingang zu berechnen, verwenden wir die berechnete Spalte Logistikverzug_Datum und wenden die Funktion mean() darauf an.
+
+```{r message=FALSE, warning=FALSE}
+Mittelwert <- mean(DF_Logistikverzug_Komponente_Merged$Logistikverzug_Datum, na.rm = TRUE)
+```
+```{r, echo=TRUE}
+Mittelwert
+```
+
+##### d. Stellen Sie die Verteilung in geeigneter Weise mit Plotly dar.
+Um die Verteilung besser zu visualisieren, erstellen wir ein Histogramm. Die x-Achse stellt den Verzug (Datum) dar, und die y-Achse zeigt die Frequenz.
+```{r message=FALSE, warning=FALSE}
+hist_plot <- plot_ly(
+    data = DF_Logistikverzug_Komponente_Merged,
+    x = ~Logistikverzug_Datum,
+    type = "histogram"
+) %>% 
+    layout(
+        title = "Logistikverzug Histogram",
+        xaxis = list(title = "Verzug (Datum)"),
+        yaxis = list(title = "Frequenz")
+    )
+```
+```{r, echo=TRUE}
+hist_plot
+```
+
+#### 2) Warum ist es sinnvoll, die Ihnen bereitgestellten Daten in separaten Dateien abzulegen und nicht alles in einer riesigen Tabelle abzuspeichern (4 Argumente)? Wie nennt sich das zugrunde liegende Datenbankkonzept?
+Dieses Prinzip nennt sich **Normalisierung** in der relationalen Datenbanktheorie. Es hilft, Redundanzen zu vermeiden, Daten inkonsistenten Zuständen vorzubeugen und die Effizienz bei der Verarbeitung zu verbessern.
+
+* Bessere Datenstruktur und Übersichtlichkeit
+  + Wenn alle Informationen in einer riesigen Tabelle gespeichert wären, würde dies die Lesbarkeit und Handhabung erschweren. Durch die Trennung kann jede Datei auf einen spezifischen Bereich fokussiert bleiben (z. B. Produktion oder Logistik).
+* Effiziente Datenverwaltung und Wartung
+  + Änderungen oder Aktualisierungen (z. B. Logistikverzögerungen) können gezielt in der jeweiligen Datei vorgenommen werden, ohne die gesamte Datenstruktur zu beeinträchtigen. Dies erleichtert die Wartung und reduziert das Risiko von Fehlern.
+* Vermeidung von Redundanzen und Speicherplatzoptimierung
+  + In einer großen Tabelle könnten sich viele Informationen (wie Herstellernummern oder Werksnummern) unnötig oft wiederholen. Durch die Trennung der Daten in verschiedene Dateien wird diese Redundanz minimiert, was Speicherplatz spart und die Datenkonsistenz erhöht.
+* Flexibilität bei der Analyse und Verarbeitung
+  + Unterschiedliche Abteilungen oder Analyseverfahren benötigen oft nur bestimmte Daten. Durch die Trennung können die relevanten Informationen gezielt genutzt werden, ohne dass die gesamte Datenmenge verarbeitet werden muss.
+
+
+#### 3) Wie viele der Komponenten K7 landeten in Fahrzeugen, die in Wehr, Landkreis Waldshut zugelassen wurden?
+Wir importieren die Dateie "Zulassungen_alle_fahrzeuge.csv".
+```{r message=FALSE, warning=FALSE}
+Zulassungen_alle_Fahrzeuge <- read_csv2(
+  "Data\\Zulassungen\\Zulassungen_alle_fahrzeuge.csv",
+  col_names = c("ID", "IDNummer", "Gemeinden", "Zulassung"),
+  skip = 1
+  )
+```
+```{r warning=FALSE, message=FALSE}
+str(Zulassungen_alle_Fahrzeuge, give.attr = FALSE)
+```
+
+Um in dem DataFrame Zulassungen_alle_Fahrzeuge zu suchen, verwenden wir die Funktion filter(). Wir finden alle Daten, bei denen der Wert in der Spalte "Gemeinden" "WEHR" ist. Die Anzahl der gefundenen Einträge ermitteln wir mit der Funktion count(). Um nur die Zahl als Ergebnis zu erhalten, nutzen wir die Funktion pull(n).
+```{r warning=FALSE, message=FALSE}
+anzahl_K7_Wehr <- Zulassungen_alle_Fahrzeuge %>%
+  filter(Gemeinden == "WEHR") %>%
+  count() %>%
+  pull(n)
+```
+```{r, echo=TRUE}
+anzahl_K7_Wehr
+```
+
+#### 4) Welche Datentypen haben die Attribute der Zulassungstabelle „Zulassungen_aller_Fahrzeuge“? Erstellen Sie dazu eine Tabelle in Markdown.
+| Attribut    | Datentyp    | Beschreibung                          |
+|------------|------------|--------------------------------------|
+| IDNummer   | STRING     | Eindeutige Identifikationsnummer für das Fahrzeug |
+| Gemeinden  | STRING     | Name der Gemeinde, in der das Fahrzeug zugelassen ist |
+| Zulassung  | DATE       | Datum der Fahrzeugzulassung im Format YYYY-MM-DD |
+
+
+#### 5) Sie wollen Ihre Applikation veröffentlichen. Warum ist es gerade dann sinnvoll die Datensätze auf der Datenbank eines Servers abzulegen? Warum können Sie die Datensätze nicht auf Ihrem persönlichen Computer ablegen? Nennen Sie eine einfache Möglichkeit Ihre Applikation ihrem Kundenkreis zugänglich zu machen?
+Es ist sinnvoll, die Daten auf einem Server zu speichern, weil dies die Zugänglichkeit verbessert und mehrere Nutzer gleichzeitig darauf zugreifen können. Nutzer können von überall über das Internet auf die Daten zugreifen. Außerdem bieten Server regelmäßige Backups und schützen die Daten vor Verlust. Es ist nicht praktisch, die Daten auf einem persönlichen Computer zu speichern, da dieser nicht immer eingeschaltet oder mit dem Internet verbunden ist. Ein Server läuft rund um die Uhr und bietet eine stabile Verbindung. Wenn viele Nutzer gleichzeitig auf die Daten zugreifen, kann ein normaler Computer die Last nicht tragen, aber ein Server ist dafür optimiert. Eine einfache Möglichkeit, die Applikation für Kunden verfügbar zu machen, ist die Veröffentlichung auf einer Webseite oder die Nutzung eines Cloud-Dienstes. So können die Kunden einfach darauf zugreifen.
+
+#### 6) Am 11.08.2010 hat es einen Unfall mit Fahrerflucht gegeben. Von dem Kennzeichen des Unfallwagens fehlt jede Spur. Da Sie für das Kraftfahrtbundesamt arbeiten und fragt bittet Sie die Polizei um Mithilfe. Finden Sie heraus, wo das Fahrzeug mit der Karosseriebauteilnummer „K7-114-1142-31“ zugelassen wurde.
+Zuerst suchen wir im DataFrame DF_Komponente_K7 nach dem Eintrag, bei dem die IDNummer den Wert "K7-114-1142-31" hat.
+```{r message=FALSE, warning=FALSE}
+gesuchte_ID <- DF_Komponente_K7 %>%
+  filter(IDNummer == "K7-114-1142-31") %>%
+  pull(ID)
+```
+```{r, echo=TRUE}
+gesuchte_ID
+```
+
+Wir vergleichen die ID des gefundenen Ergebnisses auf der DF_Komponente_K7 mit der ID in der Tabelle Zulassungen_alle_Fahrzeuge.
+```{r message=FALSE, warning=FALSE}
+zugelassene_Gemeinde <- Zulassungen_alle_Fahrzeuge %>%
+  filter(ID == gesuchte_ID) %>%
+  pull(Gemeinden)
+```
+```{r, echo=TRUE}
+zugelassene_Gemeinde
+```
