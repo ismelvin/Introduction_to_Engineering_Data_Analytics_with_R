@@ -62,37 +62,44 @@ DF_Logistikverzug_Komponente_Merged <- inner_join(
   by = c("IDNummer", "Herstellernummer", "Werksnummer", "Fehlerhaft")
   )
 ```
-#```{r warning=FALSE, message=FALSE}
-#str(DF_Logistikverzug_Komponente_Merged, give.attr = FALSE)
-#```
-Es wird nun eine Spalte hinzugefügt, die den Logistikverzug des jeweiligen Teils beinhaltet. Um dieser zu berechnen, wird gezählt, wie viele Wochentage es zwischen dem Versanddatum und dem Wareneingangsdatum gibt. Es müssen allerdings bei der Bestimmung des Versanddatums einige Dinge beachtet werden. Es ist nämlich so, dass der Hersteller das Teil am auf den Produktionstag folgenden Werktag an die Logistikabteilung übergibt und die Versandvorbereitung diesen ganzen Werktag beansprucht. Der Versandstag wird also der darauffolgende Werktag. Es müssen also gewisse Fallunterscheidungen getroffen werden, basierend auf welchem Wochentag das Produktionsdatum entspricht und wie mit den Wochenendentagen umgegangen wird, die sich in dem Code deutlich machen (es wird die Fünf-Tage-Woche angenommen).
+Es wird nun eine Spalte hinzugefügt, die den Logistikverzug des jeweiligen Teils beinhaltet. Um dieser zu berechnen, wird das Produktionsdatum von dem Wareneingangsdatum abgezogen. Es ist aber so, dass die Versandvorbereitung den ganzen Werktag nach dem Produktionstag beansprucht, sodass für die Ermittlung des richtigen Verzuges ein weiterer Tag abgezogen wird.
 ```{r warning=FALSE, message=FALSE}
+DF_Logistikverzug_Komponente_Merged <- DF_Logistikverzug_Komponente_Merged  %>% 
+    mutate(
+        Logistikverzug_Datum = as.numeric(Wareneingang - Produktionsdatum - 1)
+    )
+```
+
+#Es wird nun eine Spalte hinzugefügt, die den Logistikverzug des jeweiligen Teils beinhaltet. Um dieser zu berechnen, wird gezählt, wie viele Wochentage es zwischen dem Versanddatum und dem Wareneingangsdatum gibt. Es müssen allerdings bei der Bestimmung des Versanddatums einige Dinge beachtet werden. Es ist nämlich so, dass der Hersteller das Teil am auf den Produktionstag folgenden Werktag an die Logistikabteilung übergibt und die Versandvorbereitung diesen ganzen Werktag beansprucht. Der Versandstag wird also der darauffolgende Werktag. Es müssen also gewisse Fallunterscheidungen getroffen werden, basierend auf welchem Wochentag das Produktionsdatum entspricht und wie mit den Wochenendentagen umgegangen wird, die sich in dem Code deutlich machen (es wird die Fünf-Tage-Woche angenommen).
+#```{r warning=FALSE, message=FALSE}
 # Eine Funktion wird definiert, die die Anzahl an Wochentage zwischen dem Versanddatum und dem Wareneingangsdatum zählt. Sie arbeitet vektorisiert, sodass sie in mutate aufgerufen werden kann
-shipping_delay <- function(prod_date, arrival_date){
-  dispatch_date <- case_when(   # case_when vektorisiert den Vorgang
-    weekdays(prod_date) == "Thursday" ~ prod_date + 4,  # Auf Montag gesetzt
-    weekdays(prod_date) == "Friday" ~ prod_date + 4,    # Auf Dienstag gesetzt
-    weekdays(prod_date) == "Saturday" ~ prod_date + 3,  # "                  "
-    TRUE ~ prod_date + 2 # Auf den zwei Tage späteren Versandtag gesetzt
-  )
-  dispatch_date <- as.Date(dispatch_date, origin = "1970-01-01")
-  print(head(dispatch_date))
+#shipping_delay <- function(prod_date, arrival_date){
+#  dispatch_date <- case_when(   # case_when vektorisiert den Vorgang
+#    weekdays(prod_date) == "Thursday" ~ prod_date + 4,  # Auf Montag gesetzt
+#    weekdays(prod_date) == "Friday" ~ prod_date + 4,    # Auf Dienstag gesetzt
+#    weekdays(prod_date) == "Saturday" ~ prod_date + 3,  # "                  "
+#    TRUE ~ prod_date + 2 # Auf den zwei Tage späteren Versandtag gesetzt
+#  )
+#  dispatch_date <- as.Date(dispatch_date, origin = "1970-01-01")
+#  print(head(dispatch_date))
   
-  count_workdays <- mapply(function(dispatch, arrival) {
-  sum(!weekdays(seq(dispatch, arrival, by = "day")) %in% c("Saturday", "Sunday"))
-  }, dispatch_date, arrival_date)
-  # Berechnet, wie viele Arbeitstage es zwischen den beiden Daten gibt. Alle Daten von dispatch_date bis arrival_date werden als Vektor aufgefasst (seq) und dann ihrem entsprechenden Wochentag zugeordnet (weekdays). Diese Sequenz wird zu einem Booleanvektor durch den Vergleich mit c("Saturday", "Sunday"), sodass die Summation aller Einträge die Anzahl an TRUEs und somit Wochentage zurückgibt. Durch mapply() wird der ganze Vorgang paarweise auf die jeweiligen Einträge der zwei Vektoren angewandt.
-  return(count_workdays)
-}
+#  count_workdays <- mapply(function(dispatch, arrival) {
+#  sum(!weekdays(seq(dispatch, arrival, by = "day")) %in% c("Saturday", "Sunday"))
+#  }, dispatch_date, arrival_date)
+#  # Berechnet, wie viele Arbeitstage es zwischen den beiden Daten gibt. Alle Daten von dispatch_date bis arrival_date werden als Vektor aufgefasst (seq) und dann ihrem entsprechenden Wochentag zugeordnet (weekdays). Diese Sequenz wird zu einem Booleanvektor durch den Vergleich mit c("Saturday", "Sunday"), sodass die Summation aller Einträge die Anzahl an TRUEs und somit Wochentage zurückgibt. Durch mapply() wird der ganze Vorgang paarweise auf die jeweiligen Einträge der zwei Vektoren angewandt.
+#  return(count_workdays)
+#}
 
 # Mithilfe von shipping_delay wird der Mutate-Schritt ausgeführt
-DF_Logistikverzug_Komponente_Merged <- DF_Logistikverzug_Komponente_Merged  %>% 
-    mutate(Logistikverzug = shipping_delay(Produktionsdatum, Wareneingang))
-```
+#DF_Logistikverzug_Komponente_Merged <- DF_Logistikverzug_Komponente_Merged  %>% 
+#    mutate(Logistikverzug = shipping_delay(Produktionsdatum, Wareneingang))
+#```
+
 Das endgültige Data Frame hat dann folgende Struktur:
 ```{r warning=FALSE, message=FALSE}
 str(DF_Logistikverzug_Komponente_Merged, give.attr = FALSE)
 ```
+
 ##### a. Wie ist der Logistikverzug verteilt? Begründen Sie Ihre Auswahl und stellen Sie Ihre Vorgehensweise kurz dar.
 Um die Verteilung des Logistikverzugs zu analysieren, erstellen wir einen neuen Datensatz namens **„Logistikverzug_Merged“**, indem wir das Produktionsdatum aus der Datei **„Komponente_K7.csv“** und das Warenannahmedatum aus der Datei **„Logistikverzug_K7.csv“** zusammenführen. Wir berechnen den voraussichtlichen Liefertermin, indem wir 1 Arbeitstage zum Produktionsdatum addieren, und ermitteln den Verzug, indem wir ihn mit dem tatsächlichen Warenannahmedatum vergleichen. Nach der Analyse des Datensatzes bestimmen wir, ob der Verzug einer Normalverteilung, einer rechtsschiefen Verteilung oder einer anderen Verteilung folgt. Die meisten logistischen Verspätungen neigen dazu, einer Poisson- oder Gamma-Verteilung zu entsprechen, aber wir werden Visualisierungsmethoden wie Histogramm und QQ-Plot verwenden, um die genaue Verteilung zu bestimmen. Anhand der Ergebnisse der Analyse können wir Empfehlungen für ein besseres Management der Logistikprozesse geben.
 
