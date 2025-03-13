@@ -201,37 +201,30 @@ Bestandteile_Fahrzeuge_OEM1_Typ12[1] <- NULL
 Bestandteile_Fahrzeuge_OEM2_Typ21[1] <- NULL
 Bestandteile_Fahrzeuge_OEM2_Typ22[1] <- NULL
 ```
-Es gilt folgende Tatsache: Nur Autos enthalten in Bestandteile_Fahrzeuge_OEM2_Typ22 haben die Komponente _K7_, die einer Karosserie entspricht. Dies ist vorerst zu zeigen:
-
-
-Die ID Nummern jedes dieser Autos fängt mit _22_ und ist vom Anfang der IDs der anderen Autos verschieden, was auch zu zeigen ist:
+Durch Entfernen der ersten Spalte bestehen die Data Frames nur aus ID Nummern; die ersten vier sind von Autoteilen und die fünfte des Fahrzeugs selbst. Es gilt nun folgende Tatsache: Nur Fahrzeuge, die in `Bestandteile_Fahrzeuge_OEM2_Typ22` enthalten sind, haben die Komponente _K7_, die einer Karosserie entspricht. Dies ist vorerst zu zeigen:
 ```{r warning=FALSE, message=FALSE}
-test_boolean <- any(startsWith(Bestandteile_Fahrzeuge_OEM1_Typ11$ID_Fahrzeug, "22"))
+check_K7 <- function(df){
+  K7_bool_vector <- apply(df, 1, function(row) {       # Geht durch jede Zeile (das bedeutet 1)
+    if (any(startsWith(row[-length(row)], "K7"))) {
+      return(TRUE)
+    } else {
+      return(FALSE)
+    }
+  })
+  # Von row wird die letzte Spalte (also ID_Fahrzeug) entfernt (row[-length(row)]) und dann untersucht, ob irgendein Eintrag mit "K7" anfängt ist; dementsprechend wird TRUE oder FALSE zurückgegeben. apply() vektorisiert den Vorgang auf das gesamte Data Frame, sodass ein Booleanvektor erstellt wird, der enthält, ob eine Zeile irgendeine Spalte hat, die mit "K7" anfängt.
+}
+print(all(check_K7(Bestandteile_Fahrzeuge_OEM2_Typ22)))
+print(any(check_K7(Bestandteile_Fahrzeuge_OEM1_Typ11)))
+print(any(check_K7(Bestandteile_Fahrzeuge_OEM1_Typ12)))
+print(any(check_K7(Bestandteile_Fahrzeuge_OEM2_Typ21)))
 ```
-```{r, echo=TRUE}
-test_boolean
-```
+Die ID Nummern dieser Fahrzeuge fangen alle mit _22_ an und sind vom Anfang der IDs der anderen Fahrzeuge verschieden, was auch zu zeigen ist:
 ```{r warning=FALSE, message=FALSE}
-test_boolean <- any(startsWith(Bestandteile_Fahrzeuge_OEM1_Typ12$ID_Fahrzeug, "22"))
+print(all(startsWith(Bestandteile_Fahrzeuge_OEM2_Typ22$ID_Fahrzeug, "22")))
+print(any(startsWith(Bestandteile_Fahrzeuge_OEM1_Typ11$ID_Fahrzeug, "22")))
+print(any(startsWith(Bestandteile_Fahrzeuge_OEM1_Typ12$ID_Fahrzeug, "22")))
+print(any(startsWith(Bestandteile_Fahrzeuge_OEM2_Typ21$ID_Fahrzeug, "22")))
 ```
-```{r, echo=TRUE}
-test_boolean
-```
-```{r warning=FALSE, message=FALSE}
-test_boolean <- any(startsWith(Bestandteile_Fahrzeuge_OEM2_Typ21$ID_Fahrzeug, "22"))
-```
-```{r, echo=TRUE}
-test_boolean
-```
-```{r warning=FALSE, message=FALSE}
-test_boolean <- all(startsWith(Bestandteile_Fahrzeuge_OEM2_Typ22$ID_Fahrzeug, "22"))
-```
-```{r, echo=TRUE}
-test_boolean
-```
-
-
-
 Anhand dieser Information kann jetzt die Anzahl an Komponenten _K7_, die in Fahrzeugen landeten, die in Wehr zugelassen wurden, aus `Zulassungen_alle_Fahrzeuge` gezählt werden.
 ```{r warning=FALSE, message=FALSE}
 count_K7_Wehr <- Zulassungen_alle_Fahrzeuge %>%
