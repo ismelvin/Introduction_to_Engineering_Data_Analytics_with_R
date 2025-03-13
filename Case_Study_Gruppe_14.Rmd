@@ -344,7 +344,7 @@ summary(OEM_Werke)
 summary(Tier1_Werke)
 summary(Tier2_Werke)
 ```
-Während das Data Frame `OEM_Werke` sauber ist, gibt es bei den Data Frames `Tier1_Werke` leere Zeilen und bei `Tier2_Werke` einige komplett leere Spalten. Dies muss vor der weiteren Bearbeitung zuerst bereinigt werden. Dafür werden zunächst die Spaltennamen geändert, damit die Umlaute entfernt werden und die Daten sinnvoll gesäubert werden können. Zudem treten in manchen Spaltennamen unnötige Leerzeichen auf. Diese werden entfernt, um später die drei Data Frames zu einem zusammenzufügen. Außerdem handelt es sich bei den Einträgen der Spalte *Werk* des Data Frames `OEM_Werke` um *character* und nicht *numerics*, da sich vor der Zahl jeweils noch der Buchstabe "O" befindet. Damit sich die Data Frames später zusammenfügen lassen, müssen die Spalten denselben Variablentypen besitzen, weshalb hier der Buchstabe "O" aus den Einträgen entfernt wird und in den anderen beiden Data Frames der Spalteninhalt zu *character* umgewandelt wird. Die Wahl dieses Lösungsansatzes hat einen weiteren Grund, da das "O" auch nicht in der Werknummer innerhalb der `Fahrzeug-ID` auftritt und die Fahrzeug-ID als *character* gespeichert ist. Aufgrund der Tatsache das es sich hier um 3 Data Frames mit unterschiedlichen Problemen handelt wird der *Tidy*-Prozess diesmal nicht als Funktion implementiert.
+Während das Data Frame `OEM_Werke` sauber ist, gibt es bei den Data Frames `Tier1_Werke` leere Zeilen und bei `Tier2_Werke` einige komplett leere Spalten. Dies muss vor der weiteren Bearbeitung zuerst bereinigt werden. Dafür werden zunächst die Spaltennamen geändert, damit die Umlaute entfernt werden und die Daten sinnvoll gesäubert werden können. Zudem treten in manchen Spaltennamen unnötige Leerzeichen auf. Diese werden entfernt, um später die drei Data Frames zu einem zusammenzufügen. Außerdem handelt es sich bei den Einträgen der Spalte *Werk* des Data Frames `OEM_Werke` um *character* und nicht *numerics*, da sich vor der Zahl jeweils noch der Buchstabe "O" befindet. Damit sich die Data Frames später zusammenfügen lassen, müssen die Spalten denselben Variablentypen besitzen, weshalb hier der Buchstabe "O" aus den Einträgen entfernt wird und in den anderen beiden Data Frames der Spalteninhalt zu *character* umgewandelt wird. Die Wahl dieses Lösungsansatzes hat einen weiteren Grund, da das "O" auch nicht in der Werknummer innerhalb der `Fahrzeug-ID` auftritt und die Fahrzeug-ID als *character* gespeichert ist. Zudem ist es für den *Tidy*-Prozess sinnvoll die Spalte `PLZ` in allen drei Data Frames als *numeric* zu speicher. Aufgrund der Tatsache das es sich hier um 3 Data Frames mit unterschiedlichen Problemen handelt wird der *Tidy*-Prozess diesmal nicht als Funktion implementiert.
 ```{r message=FALSE, warning=FALSE}
 # Entfernt den Umlaut aus dem Spaltennamen, indem ein neuer zugewiesen wird
 colnames(Tier1_Werke)[5] <- "Laengengrad"
@@ -356,10 +356,11 @@ colnames(Tier1_Werke) <- gsub(" ", "", colnames(Tier1_Werke))
 colnames(Tier2_Werke) <- gsub(" ", "", colnames(Tier2_Werke))
 colnames(OEM_Werke) <- gsub(" ", "", colnames(OEM_Werke))
 
-# Entfernt den Buchstaben "O" aus der Spalte "Werk" des Data Frames "OEM_Werke" und wandelt die Spalte "Werk" in "Tier1_Werke" und "Tier2_Werke" in character um
+# Entfernt den Buchstaben "O" aus der Spalte "Werk" des Data Frames "OEM_Werke", wandelt die Spalte "Werk" in "OEM_Werk" in numeric um und wandelt die Spalte "PLZ" in "Tier1_Werk" und "Tier2_Werk" zu numeric um 
 OEM_Werke$Werk <- gsub("O", "", OEM_Werke$Werk)
-Tier1_Werke$Werk <- as.character(Tier1_Werke$Werk)
-Tier2_Werke$Werk <- as.character(Tier2_Werke$Werk)
+OEM_Werke$Werk <- as.numeric(OEM_Werke$Werk)
+Tier1_Werke$PLZ <- as.numeric(Tier1_Werke$PLZ)
+Tier2_Werke$PLZ <- as.numeric(Tier2_Werke$PLZ)
 ```
 Zuerst wird `Tier2_Werke` gesäubert, da Spalten, die nur *NA* als Eintrag besitzen, leicht zu entfernen sind.
 ```{r message=FALSE, warning=FALSE}
@@ -367,12 +368,42 @@ Zuerst wird `Tier2_Werke` gesäubert, da Spalten, die nur *NA* als Eintrag besit
 Tier2_Werke <- Tier2_Werke %>%
   select(where(~ !all(is.na(.))))
 ```
-Ähnlich lassen sich auch alle Zeilen entfernen, welche nur aus *NA* bestehen, beziehungsweise welche aufgrund dem Fehlen von relevanten Daten nicht ausgewertet werden können. 
-```{r message=FALSE, warning=FALSE}
-# Entfernt die nicht benutzbaren Zeilen des Data Frames Tier1_Werk
+Ähnlich lassen sich auch alle Zeilen entfernen, welche nur aus *NA* bestehen, beziehungsweise welche aufgrund dem Fehlen von relevanten Daten nicht ausgewertet werden können. Es ist potentiell möglich mithilfe anderer Datensätze einem Werk die fehlenden Daten zuzuordnen, wenn entweder die PLZ, der Ortsname oder Längen- und Breitengrad vorhanden sind, daher werden diese Daten zunächst erhalten. Damit dies geschehen kann müssen die leeren Strings in der Spalte `ORT` durch *NA* ersetzt werden.
+```{r warning=FALSE}
+# Wandele leere strings in der Spalte ORT mit NA ersetzt
+OEM_Werke <- OEM_Werke %>%
+  mutate(ORT = na_if(ORT, ""))
 Tier1_Werke <- Tier1_Werke %>%
-  filter(!is.na(PLZ) & !is.na(ORT) & !is.na(Breitengrad) & !is.na(Breitengrad))
+  mutate(ORT = na_if(ORT, ""))
+Tier2_Werke <- Tier2_Werke %>%
+  mutate(ORT = na_if(ORT, ""))
 
+# Entfernt die nicht benutzbaren Zeilen des Data Frames
+Tier1_Werke <- Tier1_Werke %>%
+  filter(!is.na(Werk) & (!is.na(PLZ) | !is.na(ORT) | (!is.na(Breitengrad) & !is.na(Breitengrad))))
+Tier2_Werke <- Tier2_Werke %>%
+  filter(!is.na(Werk) & (!is.na(PLZ) | !is.na(ORT) | (!is.na(Breitengrad) & !is.na(Breitengrad))))
+OEM_Werke <- OEM_Werke %>%
+  filter(!is.na(Werk) & (!is.na(PLZ) | !is.na(ORT) | (!is.na(Breitengrad) & !is.na(Breitengrad))))
+
+# Betrachte die Data Frames erneut
+summary(OEM_Werke)
+summary(Tier1_Werke)
+summary(Tier2_Werke)
+```
+Dadurch ist jetzt bekannt das es keine *NA* mehr in den Spalten `PLZ`, `Werk`, `Breitengrad` und `Laengengrad` allerdings lässt sich diese Information nicht für die Spalte `ORT` ablesen. Dies muss gesondert abgefragt werden.
+```{r warning=FALSE}
+# Überprüfe ob in der ORT Spalte in OEM_Werke ein NA ist
+if (anyNA(OEM_Werke$ORT)) print("In der Spalte ORT im Data Frame OEM_Werke gibt es mind. ein NA") else print("In der Spalte ORT im Data Frame OEM_Werke gibt es kein NA")
+
+# Überprüfe ob in der ORT Spalte in Tier1_Werke ein NA ist
+if (anyNA(Tier1_Werke$ORT)) print("In der Spalte ORT im Data Frame Tier1_Werke gibt es mind. ein NA") else print("In der Spalte ORT im Data Frame Tier1_Werke gibt es kein NA")
+
+# Überprüfe ob in der ORT Spalte in Tier2_Werke ein NA ist
+if (anyNA(Tier2_Werke$ORT)) print("In der Spalte ORT im Data Frame Tier2_Werke gibt es mind. ein NA") else print("In der Spalte ORT im Data Frame Tier2_Werke gibt es kein NA")
+```
+Damit müssen keine Daten nachträglich ergänzt werden und dei Analyse kann fortgesetzt werden. Als nächstes wird die Spalte `PLZ` entfernt da diese nicht mehr benötigt wird und die drei Data Frames werden zu einem zusammengefasst.
+```{r warning=FALSE, message=FALSE}
 # Die Spalte PLZ entfernen
 Tier1_Werke$PLZ <- NULL
 Tier2_Werke$PLZ <- NULL
@@ -382,6 +413,7 @@ OEM_Werke$PLZ <- NULL
 Werke <- union(Tier1_Werke, Tier2_Werke)
 Werke <- union(Werke, OEM_Werke)
 Werke$ORT <- toupper(Werke$ORT)
+Werke$Werk <- as.character(Werke$Werk)
 ```
 ```{r message=FALSE, warning=FALSE, include=FALSE}
 # Leert Speicher, da diese Data Frames nicht mehr benötigt werden

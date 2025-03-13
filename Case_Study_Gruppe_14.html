@@ -945,7 +945,9 @@ Data Frames der Spalteninhalt zu <em>character</em> umgewandelt wird.
 Die Wahl dieses Lösungsansatzes hat einen weiteren Grund, da das “O”
 auch nicht in der Werknummer innerhalb der <code>Fahrzeug-ID</code>
 auftritt und die Fahrzeug-ID als <em>character</em> gespeichert ist.
-Aufgrund der Tatsache das es sich hier um 3 Data Frames mit
+Zudem ist es für den <em>Tidy</em>-Prozess sinnvoll die Spalte
+<code>PLZ</code> in allen drei Data Frames als <em>numeric</em> zu
+speicher. Aufgrund der Tatsache das es sich hier um 3 Data Frames mit
 unterschiedlichen Problemen handelt wird der <em>Tidy</em>-Prozess
 diesmal nicht als Funktion implementiert.</p>
 <pre class="r"><code># Entfernt den Umlaut aus dem Spaltennamen, indem ein neuer zugewiesen wird
@@ -958,10 +960,11 @@ colnames(Tier1_Werke) &lt;- gsub(&quot; &quot;, &quot;&quot;, colnames(Tier1_Wer
 colnames(Tier2_Werke) &lt;- gsub(&quot; &quot;, &quot;&quot;, colnames(Tier2_Werke))
 colnames(OEM_Werke) &lt;- gsub(&quot; &quot;, &quot;&quot;, colnames(OEM_Werke))
 
-# Entfernt den Buchstaben &quot;O&quot; aus der Spalte &quot;Werk&quot; des Data Frames &quot;OEM_Werke&quot; und wandelt die Spalte &quot;Werk&quot; in &quot;Tier1_Werke&quot; und &quot;Tier2_Werke&quot; in character um
+# Entfernt den Buchstaben &quot;O&quot; aus der Spalte &quot;Werk&quot; des Data Frames &quot;OEM_Werke&quot;, wandelt die Spalte &quot;Werk&quot; in &quot;OEM_Werk&quot; in numeric um und wandelt die Spalte &quot;PLZ&quot; in &quot;Tier1_Werk&quot; und &quot;Tier2_Werk&quot; zu numeric um 
 OEM_Werke$Werk &lt;- gsub(&quot;O&quot;, &quot;&quot;, OEM_Werke$Werk)
-Tier1_Werke$Werk &lt;- as.character(Tier1_Werke$Werk)
-Tier2_Werke$Werk &lt;- as.character(Tier2_Werke$Werk)</code></pre>
+OEM_Werke$Werk &lt;- as.numeric(OEM_Werke$Werk)
+Tier1_Werke$PLZ &lt;- as.numeric(Tier1_Werke$PLZ)
+Tier2_Werke$PLZ &lt;- as.numeric(Tier2_Werke$PLZ)</code></pre>
 <p>Zuerst wird <code>Tier2_Werke</code> gesäubert, da Spalten, die nur
 <em>NA</em> als Eintrag besitzen, leicht zu entfernen sind.</p>
 <pre class="r"><code># Entfernt alle Spalten des Data Frames, welche nur NA beinhalten
@@ -969,12 +972,93 @@ Tier2_Werke &lt;- Tier2_Werke %&gt;%
   select(where(~ !all(is.na(.))))</code></pre>
 <p>Ähnlich lassen sich auch alle Zeilen entfernen, welche nur aus
 <em>NA</em> bestehen, beziehungsweise welche aufgrund dem Fehlen von
-relevanten Daten nicht ausgewertet werden können.</p>
-<pre class="r"><code># Entfernt die nicht benutzbaren Zeilen des Data Frames Tier1_Werk
+relevanten Daten nicht ausgewertet werden können. Es ist potentiell
+möglich mithilfe anderer Datensätze einem Werk die fehlenden Daten
+zuzuordnen, wenn entweder die PLZ, der Ortsname oder Längen- und
+Breitengrad vorhanden sind, daher werden diese Daten zunächst erhalten.
+Damit dies geschehen kann müssen die leeren Strings in der Spalte
+<code>ORT</code> durch <em>NA</em> ersetzt werden.</p>
+<pre class="r"><code># Wandele leere strings in der Spalte ORT mit NA ersetzt
+OEM_Werke &lt;- OEM_Werke %&gt;%
+  mutate(ORT = na_if(ORT, &quot;&quot;))
 Tier1_Werke &lt;- Tier1_Werke %&gt;%
-  filter(!is.na(PLZ) &amp; !is.na(ORT) &amp; !is.na(Breitengrad) &amp; !is.na(Breitengrad))
+  mutate(ORT = na_if(ORT, &quot;&quot;))
+Tier2_Werke &lt;- Tier2_Werke %&gt;%
+  mutate(ORT = na_if(ORT, &quot;&quot;))
 
-# Die Spalte PLZ entfernen
+# Entfernt die nicht benutzbaren Zeilen des Data Frames
+Tier1_Werke &lt;- Tier1_Werke %&gt;%
+  filter(!is.na(Werk) &amp; (!is.na(PLZ) | !is.na(ORT) | (!is.na(Breitengrad) &amp; !is.na(Breitengrad))))
+Tier2_Werke &lt;- Tier2_Werke %&gt;%
+  filter(!is.na(Werk) &amp; (!is.na(PLZ) | !is.na(ORT) | (!is.na(Breitengrad) &amp; !is.na(Breitengrad))))
+OEM_Werke &lt;- OEM_Werke %&gt;%
+  filter(!is.na(Werk) &amp; (!is.na(PLZ) | !is.na(ORT) | (!is.na(Breitengrad) &amp; !is.na(Breitengrad))))
+
+# Betrachte die Data Frames erneut
+summary(OEM_Werke)</code></pre>
+<pre><code>##       PLZ            ORT                 Werk       Breitengrad   
+##  Min.   :33607   Length:5           Min.   :11.0   Min.   :49.01  
+##  1st Qu.:37073   Class :character   1st Qu.:12.0   1st Qu.:49.47  
+##  Median :53225   Mode  :character   Median :13.0   Median :50.74  
+##  Mean   :61489                      Mean   :15.8   Mean   :50.56  
+##  3rd Qu.:90491                      3rd Qu.:21.0   3rd Qu.:51.54  
+##  Max.   :93051                      Max.   :22.0   Max.   :52.02  
+##   Laengengrad    
+##  Min.   : 7.120  
+##  1st Qu.: 8.541  
+##  Median : 9.933  
+##  Mean   : 9.756  
+##  3rd Qu.:11.107  
+##  Max.   :12.081</code></pre>
+<pre class="r"><code>summary(Tier1_Werke)</code></pre>
+<pre><code>##       PLZ            ORT                 Werk       Breitengrad   
+##  Min.   : 1157   Length:22          Min.   :1011   Min.   :48.00  
+##  1st Qu.:23319   Class :character   1st Qu.:1052   1st Qu.:48.76  
+##  Median :52296   Mode  :character   Median :1082   Median :50.80  
+##  Mean   :53425                      Mean   :1082   Mean   :50.42  
+##  3rd Qu.:84799                      3rd Qu.:1118   3rd Qu.:51.51  
+##  Max.   :99867                      Max.   :1142   Max.   :53.46  
+##   Laengengrad   
+##  Min.   : 7.48  
+##  1st Qu.: 9.83  
+##  Median :10.76  
+##  Mean   :10.88  
+##  3rd Qu.:12.28  
+##  Max.   :13.67</code></pre>
+<pre class="r"><code>summary(Tier2_Werke)</code></pre>
+<pre><code>##       PLZ            ORT                 Werk       Breitengrad   
+##  Min.   : 1109   Length:45          Min.   :2011   Min.   :47.68  
+##  1st Qu.:26135   Class :character   1st Qu.:2051   1st Qu.:49.48  
+##  Median :51373   Mode  :character   Median :2111   Median :50.83  
+##  Mean   :50986                      Mean   :2107   Mean   :50.58  
+##  3rd Qu.:78048                      3rd Qu.:2154   3rd Qu.:51.69  
+##  Max.   :99510                      Max.   :2193   Max.   :53.65  
+##   Laengengrad    
+##  Min.   : 6.984  
+##  1st Qu.: 8.678  
+##  Median :10.105  
+##  Mean   :10.235  
+##  3rd Qu.:11.638  
+##  Max.   :14.063</code></pre>
+<p>Dadurch ist jetzt bekannt das es keine <em>NA</em> mehr in den
+Spalten <code>PLZ</code>, <code>Werk</code>, <code>Breitengrad</code>
+und <code>Laengengrad</code> allerdings lässt sich diese Information
+nicht für die Spalte <code>ORT</code> ablesen. Dies muss gesondert
+abgefragt werden.</p>
+<pre class="r"><code># Überprüfe ob in der ORT Spalte in OEM_Werke ein NA ist
+if (anyNA(OEM_Werke$ORT)) print(&quot;In der Spalte ORT im Data Frame OEM_Werke gibt es mind. ein NA&quot;) else print(&quot;In der Spalte ORT im Data Frame OEM_Werke gibt es kein NA&quot;)</code></pre>
+<pre><code>## [1] &quot;In der Spalte ORT im Data Frame OEM_Werke gibt es kein NA&quot;</code></pre>
+<pre class="r"><code># Überprüfe ob in der ORT Spalte in Tier1_Werke ein NA ist
+if (anyNA(Tier1_Werke$ORT)) print(&quot;In der Spalte ORT im Data Frame Tier1_Werke gibt es mind. ein NA&quot;) else print(&quot;In der Spalte ORT im Data Frame Tier1_Werke gibt es kein NA&quot;)</code></pre>
+<pre><code>## [1] &quot;In der Spalte ORT im Data Frame Tier1_Werke gibt es kein NA&quot;</code></pre>
+<pre class="r"><code># Überprüfe ob in der ORT Spalte in Tier2_Werke ein NA ist
+if (anyNA(Tier2_Werke$ORT)) print(&quot;In der Spalte ORT im Data Frame Tier2_Werke gibt es mind. ein NA&quot;) else print(&quot;In der Spalte ORT im Data Frame Tier2_Werke gibt es kein NA&quot;)</code></pre>
+<pre><code>## [1] &quot;In der Spalte ORT im Data Frame Tier2_Werke gibt es kein NA&quot;</code></pre>
+<p>Damit müssen keine Daten nachträglich ergänzt werden und dei Analyse
+kann fortgesetzt werden. Als nächstes wird die Spalte <code>PLZ</code>
+entfernt da diese nicht mehr benötigt wird und die drei Data Frames
+werden zu einem zusammengefasst.</p>
+<pre class="r"><code># Die Spalte PLZ entfernen
 Tier1_Werke$PLZ &lt;- NULL
 Tier2_Werke$PLZ &lt;- NULL
 OEM_Werke$PLZ &lt;- NULL
@@ -982,7 +1066,8 @@ OEM_Werke$PLZ &lt;- NULL
 # Zusammenfügen der Data Frames zu einem einzigen und Ortsnamen einheitlich machen
 Werke &lt;- union(Tier1_Werke, Tier2_Werke)
 Werke &lt;- union(Werke, OEM_Werke)
-Werke$ORT &lt;- toupper(Werke$ORT)</code></pre>
+Werke$ORT &lt;- toupper(Werke$ORT)
+Werke$Werk &lt;- as.character(Werke$Werk)</code></pre>
 <p>Damit ist der Datensatz zur weiteren Benutzung bereit. Jetzt werden
 die Informationen aus dem Data Frame <code>Werke</code> den jeweiligen
 Fahrzeugen, Komponenten und Bestandteilen zugeordnet. Dafür müssen
