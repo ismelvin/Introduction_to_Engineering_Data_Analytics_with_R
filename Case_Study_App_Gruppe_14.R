@@ -1,5 +1,5 @@
 # Liste der benötigten Pakete
-required_packages <- c("shiny", "leaflet", "readr","shinythemes","geosphere","dplyr")
+required_packages <- c("shiny", "leaflet", "readr","shinythemes","geosphere","dplyr", "tidyr", "ggplot2")
 
 # Überprüfen und installieren (falls notwendig)
 for (pkg in required_packages) {
@@ -12,42 +12,35 @@ for (pkg in required_packages) {
 path0 <- file.path(getwd(), "Finaler_datensatz_Gruppe_14.csv")
 Fahrzeug_Daten <- read_delim(path0, ";", col_names = TRUE)
 
-# Berechnung der Distanzen direkt im Dataframe
 Fahrzeug_Daten <- Fahrzeug_Daten %>%
   mutate(
-    # Distanz Einzelteilwerk zu Komponentenwert
-    Dist_Teile = rowSums(cbind(
-      distHaversine(cbind(T1_Motor_Werk_Laengengrad, T1_Motor_Werk_Breitengrad),
-                    cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
-      distHaversine(cbind(T2_Motor_Werk_Laengengrad, T2_Motor_Werk_Breitengrad),
-                    cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
-      distHaversine(cbind(T3_Motor_Werk_Laengengrad, T3_Motor_Werk_Breitengrad),
-                    cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
-      distHaversine(cbind(T4_Motor_Werk_Laengengrad, T4_Motor_Werk_Breitengrad),
-                    cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
-
-      distHaversine(cbind(T1_Schaltung_Werk_Laengengrad, T1_Schaltung_Werk_Breitengrad),
-                    cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
-      distHaversine(cbind(T2_Schaltung_Werk_Laengengrad, T2_Schaltung_Werk_Breitengrad),
-                    cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
-      distHaversine(cbind(T3_Schaltung_Werk_Laengengrad, T3_Schaltung_Werk_Breitengrad),
-                    cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad))
-    )),
+    # Distanz zwischen Einzelteilen und Motor-Werk
+    Dist_T1_Motor = distHaversine(cbind(T1_Motor_Werk_Laengengrad, T1_Motor_Werk_Breitengrad),
+                                  cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
+    Dist_T2_Motor = distHaversine(cbind(T2_Motor_Werk_Laengengrad, T2_Motor_Werk_Breitengrad),
+                                  cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
+    Dist_T3_Motor = distHaversine(cbind(T3_Motor_Werk_Laengengrad, T3_Motor_Werk_Breitengrad),
+                                  cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
+    Dist_T4_Motor = distHaversine(cbind(T4_Motor_Werk_Laengengrad, T4_Motor_Werk_Breitengrad),
+                                  cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
     
-    # Distanz Komponentenwerk zu OEM
-    Dist_Komponenten = rowSums(cbind(
-      distHaversine(cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad),
-                    cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad)),
-      distHaversine(cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad),
-                    cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad))
-    )),
+    # Distanz zwischen Einzelteilen und Schaltung-Werk
+    Dist_T1_Schaltung = distHaversine(cbind(T1_Schaltung_Werk_Laengengrad, T1_Schaltung_Werk_Breitengrad),
+                                      cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
+    Dist_T2_Schaltung = distHaversine(cbind(T2_Schaltung_Werk_Laengengrad, T2_Schaltung_Werk_Breitengrad),
+                                      cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
+    Dist_T3_Schaltung = distHaversine(cbind(T3_Schaltung_Werk_Laengengrad, T3_Schaltung_Werk_Breitengrad),
+                                      cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
     
-    # Distanz OEM zu Verteilerzentrum
-    Dist_OEM_Vertrieb = distHaversine(cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad),
-                                      cbind(Laengengrad_Landeshauptstadt, Breitengrad_Landeshauptstadt)),
-    #Gesamtdistanz
-    Dist_Gesamt = rowSums(cbind(Dist_Teile, Dist_Komponenten, Dist_OEM_Vertrieb))
+    # Distanz zwischen Motor-Werk und Fahrzeug-Werk
+    Dist_Motor_Fahrzeug = distHaversine(cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad),
+                                        cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad)),
+    
+    # Distanz zwischen Schaltung-Werk und Fahrzeug-Werk
+    Dist_Schaltung_Fahrzeug = distHaversine(cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad),
+                                            cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad)),
   )
+
 
 # Shiny app
 ui <- fluidPage(
@@ -93,7 +86,8 @@ ui <- fluidPage(
     ),
     mainPanel(
       # Output Karte
-      leafletOutput("map"),
+      leafletOutput("map", height = "600px"),
+      plotOutput("boxplot"),
       tableOutput("table")
     )
   )
@@ -117,22 +111,24 @@ server <- function(input,
   # Reaktive Funktion für das ausgewählte Fahrzeug
   selected_vehicle <- reactive({
     req(input$id)  # Stellt sicher, dass input$id vorhanden ist
-    print(Fahrzeug_Daten[Fahrzeug_Daten$ID_Fahrzeug == input$id, ])
     Fahrzeug_Daten[Fahrzeug_Daten$ID_Fahrzeug == input$id, ]
   })
   
   # Ermittelung der Fahrzeuge mit dem Materialstrom welcher in der Summe am längsten, kürzesten oder im Median ist
   stat_vehicle <-  reactive({
+    filtered_Fahrzeug_Daten <- Fahrzeug_Daten %>%
+      filter(Typ %in% input$typ)
+    
     req(input$stat)
     vehicle <- list()
     if ("Längster Materialstrom" %in% input$stat){
-      vehicle[[length(vehicle) + 1]] <- append(vehicle, Fahrzeug_Daten[which.max(Fahrzeug_Daten$Dist_Gesamt), ])
+      vehicle[[length(vehicle) + 1]] <- append(vehicle, filtered_Fahrzeug_Daten[which.max(filtered_Fahrzeug_Daten$Dist_Gesamt), ])
     }
     if ("Kürzester Materialstrom" %in% input$stat){
-      vehicle[[length(vehicle) + 1]] <- append(vehicle, Fahrzeug_Daten[which.min(Fahrzeug_Daten$Dist_Gesamt), ])
+      vehicle[[length(vehicle) + 1]] <- append(vehicle, filtered_Fahrzeug_Daten[which.min(filtered_Fahrzeug_Daten$Dist_Gesamt), ])
     }
     if ("Median Materialstrom" %in% input$stat){
-      vehicle[[length(vehicle) + 1]] <- append(vehicle, Fahrzeug_Daten[which.min(abs(Fahrzeug_Daten$Dist_Gesamt - median(Fahrzeug_Daten$Dist_Gesamt, na.rm = TRUE))), ])
+      vehicle[[length(vehicle) + 1]] <- append(vehicle, filtered_Fahrzeug_Daten[which.min(abs(filtered_Fahrzeug_Daten$Dist_Gesamt - median(filtered_Fahrzeug_Daten$Dist_Gesamt, na.rm = TRUE))), ])
     }
     
     vehicle
@@ -156,7 +152,7 @@ server <- function(input,
     # Einzelteil-Transportlinien zum Schaltung-Werk
     schaltung_werk <- c(vehicle$ID_Schaltung_Werk_Laengengrad, vehicle$ID_Schaltung_Werk_Breitengrad)
     if("Einzelteilwerk zu Komponentenwerk" %in% input$ebenen){
-      for (i in 1:4) {
+      for (i in 1:3) {
         s_teil_lng <- vehicle[[paste0("T", i, "_Schaltung_Werk_Laengengrad")]]
         s_teil_lat <- vehicle[[paste0("T", i, "_Schaltung_Werk_Breitengrad")]]
         
@@ -188,8 +184,7 @@ server <- function(input,
     map <- leaflet() %>%
       addProviderTiles("OpenStreetMap") %>%
       setView(lng = 10.5, lat = 51.0, zoom = 6)  # Deutschland zentrieren
-      #addMarkers(lng = 13.4050, lat = 52.5200, popup = "Berlin")
-    
+  
     # Materialfluss für Fahrzeug
     vehicle_color = "blue"
     vehicle_label = paste("Fahrzeug", input$id)
@@ -219,6 +214,24 @@ server <- function(input,
                 title = "Materialstrom-Kategorien")
   
     map
+  })
+  
+  #Erstellen des Boxplots
+  output$boxplot <- renderPlot({
+    
+    #df_rest <- Fahrzeug_Daten %>%
+      
+      #select()
+    vehicle_label <- paste("Fahrzeug", input$id)
+    plot_data_vehicle  <- selected_vehicle() %>%
+      select(Dist_T1_Motor, Dist_T2_Motor, Dist_T3_Motor, Dist_T4_Motor, Dist_T1_Schaltung, Dist_T2_Schaltung, Dist_T3_Schaltung, Dist_Motor_Fahrzeug, Dist_Schaltung_Fahrzeug, Dist_OEM_Vertrieb) %>%
+      pivot_longer(cols = everything(), names_to = "name", values_to = "Distanz")
+    
+    ggplot() +
+      geom_boxplot(data = plot_data_vehicle, aes(x = "Fahrzeug", y = Distanz)) +
+      xlab(paste("Fahrzeug", input$id))
+      
+    
   })
   
   output$table <- renderTable({
