@@ -32,9 +32,9 @@ Die Dateien werden zunächst in Data Frames eingelesen, wobei die Spalte, die di
 DF_Komponente_K7 <- read_csv2(
   path_Komponente_K7,
   col_names = c("N", "IDNummer", "Produktionsdatum", "Herstellernummer", "Werksnummer", "Fehlerhaft"), 
-  skip = 1       #Spaltennamen werden übersprungen
+  skip = 1       # Spaltennamen werden übersprungen
   )
-DF_Komponente_K7$N <- NULL    # Löschen der Spalte, die die Zeilen zählt
+DF_Komponente_K7$N <- NULL    # Spalte, die die Zeilen zählt, wird gelöscht
 DF_Logistikverzug_K7 <- read_csv2(
   path_Logistikverzug_K7,
   col_names = c("N", "IDNummer", "Wareneingang", "Herstellernummer", "Werksnummer", "Fehlerhaft"),
@@ -62,15 +62,30 @@ DF_Logistikverzug_Komponente_Merged <- inner_join(
   by = c("IDNummer", "Herstellernummer", "Werksnummer", "Fehlerhaft")
   )
 ```
-Es wird nun eine Spalte hinzugefügt, die den Logistikverzug des jeweiligen Teils beinhaltet. Um dieser zu berechnen, wird das Produktionsdatum von dem Wareneingangsdatum abgezogen. Es ist aber so, dass die Versandvorbereitung den ganzen Werktag nach dem Produktionstag beansprucht, sodass für die Ermittlung des richtigen Verzuges ein weiterer Tag abgezogen wird.
+Es wird nun eine Spalte hinzugefügt, die den Logistikverzug des jeweiligen Teils beinhaltet. Um dieser zu berechnen, wird das Produktionsdatum von dem Wareneingangsdatum abgezogen. Es ist aber so, dass die Versandvorbereitung den ganzen Werktag nach dem Produktionstag beansprucht, sodass für die Ermittlung des richtigen Verzuges ein weiterer Tag abgezogen wird. Dieses einfache Vorgehen ist gültig unter der Annahme, dass sowohl der Hersteller als auch die Logistikabteilung, die Lieferservice und der Empfänger die ganze Woche über arbeiten. Diese Tatsache spiegelt sich aber in den Daten wider, z.B. werden viele Teile wie `K7-114-1142-199` an einem Wochenendentag produziert und viele wie `K7-114-1142-186` an einem Wochenendentag geliefert sowie empfangen. Auch die Logistikabteilung, die den Versand am auf den Produktionstag folgenden Werktag vorbereitet, muss über das Wochenende arbeiten. Dies wird unter anderem durch das Teil `K7-114-1142-41` gezeigt, der Freitag, der 14. November 2008 hergestellt wird und bereits Montag, der 17. ankommt. Die Aufbereitung des Versands muss also über das Wochenende stattgefunden haben.
 ```{r warning=FALSE, message=FALSE}
 DF_Logistikverzug_Komponente_Merged <- DF_Logistikverzug_Komponente_Merged  %>% 
     mutate(
-        Logistikverzug_Datum = as.numeric(Wareneingang - Produktionsdatum - 1)
+        Logistikverzug = as.numeric(Wareneingang - Produktionsdatum - 1)
     )
 ```
 
 #Es wird nun eine Spalte hinzugefügt, die den Logistikverzug des jeweiligen Teils beinhaltet. Um dieser zu berechnen, wird gezählt, wie viele Wochentage es zwischen dem Versanddatum und dem Wareneingangsdatum gibt. Es müssen allerdings bei der Bestimmung des Versanddatums einige Dinge beachtet werden. Es ist nämlich so, dass der Hersteller das Teil am auf den Produktionstag folgenden Werktag an die Logistikabteilung übergibt und die Versandvorbereitung diesen ganzen Werktag beansprucht. Der Versandstag wird also der darauffolgende Werktag. Es müssen also gewisse Fallunterscheidungen getroffen werden, basierend auf welchem Wochentag das Produktionsdatum entspricht und wie mit den Wochenendentagen umgegangen wird, die sich in dem Code deutlich machen (es wird die Fünf-Tage-Woche angenommen).
+#```{r warning=FALSE, message=FALSE}
+#overlap_test <- function(prod_date, arrival_date){
+#  dispatch_date <- case_when(   # case_when vektorisiert den Vorgang
+#    weekdays(prod_date) == "Thursday" ~ prod_date + 4,  # Auf Montag gesetzt
+#    weekdays(prod_date) == "Friday" ~ prod_date + 4,    # Auf Dienstag gesetzt
+#    weekdays(prod_date) == "Saturday" ~ prod_date + 3,  # "                  "
+#    TRUE ~ prod_date + 2 # Auf den zwei Tage späteren Versandtag gesetzt
+#   )
+#  dispatch_date <- as.Date(dispatch_date, origin = "1970-01-01")
+#  overlap_vector <- mapply(function(dispatch, arrival) {dispatch > arrival}, dispatch_date, #arrival_date)
+#  return(overlap_vector)
+#}
+#overlap_vector <- overlap_test(DF_Logistikverzug_Komponente_Merged$Produktionsdatum, #DF_Logistikverzug_Komponente_Merged$Wareneingang)
+#length(which(overlap_vector))
+#```
 #```{r warning=FALSE, message=FALSE}
 # Eine Funktion wird definiert, die die Anzahl an Wochentage zwischen dem Versanddatum und dem Wareneingangsdatum zählt. Sie arbeitet vektorisiert, sodass sie in mutate aufgerufen werden kann
 #shipping_delay <- function(prod_date, arrival_date){
@@ -104,42 +119,42 @@ str(DF_Logistikverzug_Komponente_Merged, give.attr = FALSE)
 Um die Verteilung des Logistikverzugs zu analysieren, erstellen wir einen neuen Datensatz namens **„Logistikverzug_Merged“**, indem wir das Produktionsdatum aus der Datei **„Komponente_K7.csv“** und das Warenannahmedatum aus der Datei **„Logistikverzug_K7.csv“** zusammenführen. Wir berechnen den voraussichtlichen Liefertermin, indem wir 1 Arbeitstage zum Produktionsdatum addieren, und ermitteln den Verzug, indem wir ihn mit dem tatsächlichen Warenannahmedatum vergleichen. Nach der Analyse des Datensatzes bestimmen wir, ob der Verzug einer Normalverteilung, einer rechtsschiefen Verteilung oder einer anderen Verteilung folgt. Die meisten logistischen Verspätungen neigen dazu, einer Poisson- oder Gamma-Verteilung zu entsprechen, aber wir werden Visualisierungsmethoden wie Histogramm und QQ-Plot verwenden, um die genaue Verteilung zu bestimmen. Anhand der Ergebnisse der Analyse können wir Empfehlungen für ein besseres Management der Logistikprozesse geben.
 
 ##### b. Wie viel Zeit vergeht mindestens/höchstens zwischen Warenausgang und Wareneingang?
-Um die Minimal- und Maximalwerte zwischen Warenausgang und Wareneingang zu ermitteln, verwenden wir die berechnete Spalte Logistikverzug_Datum und wenden die Funktionen min() und max() darauf an.
+Um die Minimal- und Maximalwerte zwischen Versand und Wareneingang zu ermitteln, werden die Funktionen `min()` und `max()` auf die Spalte `Logistikverzug` angewendet.
 ```{r message=FALSE, warning=FALSE}
-Mindestverzug <- min(DF_Logistikverzug_Komponente_Merged$Logistikverzug_Datum, na.rm = TRUE)
+Mindestverzug <- min(DF_Logistikverzug_Komponente_Merged$Logistikverzug, na.rm = TRUE)
 ```
 ```{r, echo=TRUE}
 Mindestverzug
 ```
 ```{r message=FALSE, warning=FALSE}
-Höchstverzug <- max(DF_Logistikverzug_Komponente_Merged$Logistikverzug_Datum, na.rm = TRUE)
+Höchstverzug <- max(DF_Logistikverzug_Komponente_Merged$Logistikverzug, na.rm = TRUE)
 ```
 ```{r, echo=TRUE}
 Höchstverzug
 ```
 
 ##### c. Bestimmen Sie den Mittelwert des Logistikverzugs.
-Um den Mittelwert zwischen Warenausgang und Wareneingang zu berechnen, verwenden wir die berechnete Spalte Logistikverzug_Datum und wenden die Funktion mean() darauf an.
+Um den Mittelwert zwischen Versand und Wareneingang zu berechnen, wird die Funktion `mean()` auf `Logistikverzug` angewendet.
 
 ```{r message=FALSE, warning=FALSE}
-Mittelwert <- mean(DF_Logistikverzug_Komponente_Merged$Logistikverzug_Datum, na.rm = TRUE)
+Mittelwert <- mean(DF_Logistikverzug_Komponente_Merged$Logistikverzug, na.rm = TRUE)
 ```
 ```{r, echo=TRUE}
 Mittelwert
 ```
 
 ##### d. Stellen Sie die Verteilung in geeigneter Weise mit Plotly dar.
-Um die Verteilung besser zu visualisieren, erstellen wir ein Histogramm. Die x-Achse stellt den Verzug (Datum) dar, und die y-Achse zeigt die Frequenz.
+Es wird zur Visualisierung der Verteilung ein Histogramm erstellt. Die x-Achse stellt den Verzug und y-Achse die Häufigkeit dar.
 ```{r message=FALSE, warning=FALSE}
 hist_plot <- plot_ly(
     data = DF_Logistikverzug_Komponente_Merged,
-    x = ~Logistikverzug_Datum,
+    x = ~ Logistikverzug,
     type = "histogram"
 ) %>% 
     layout(
-        title = "Logistikverzug Histogram",
-        xaxis = list(title = "Verzug (Datum)"),
-        yaxis = list(title = "Frequenz")
+        title = "Logistikverzug Histogramm",
+        xaxis = list(title = "Verzug", tickmode = "linear", dtick = 1),
+        yaxis = list(title = "Häufigkeit")
     )
 ```
 ```{r, echo=TRUE}
@@ -147,7 +162,7 @@ hist_plot
 ```
 
 #### 2) Warum ist es sinnvoll, die Ihnen bereitgestellten Daten in separaten Dateien abzulegen und nicht alles in einer riesigen Tabelle abzuspeichern (4 Argumente)? Wie nennt sich das zugrunde liegende Datenbankkonzept?
-Dieses Prinzip nennt sich **Normalisierung** in der relationalen Datenbanktheorie. Es hilft, Redundanzen zu vermeiden, Daten inkonsistenten Zuständen vorzubeugen und die Effizienz bei der Verarbeitung zu verbessern.
+Das Prinzip nennt sich **Normalisierung** in der relationalen Datenbanktheorie. Es hilft, Redundanzen zu vermeiden, Daten inkonsistenten Zuständen vorzubeugen und die Effizienz bei der Verarbeitung zu verbessern.
 
 * Bessere Datenstruktur und Übersichtlichkeit
   + Wenn alle Informationen in einer riesigen Tabelle gespeichert wären, würde dies die Lesbarkeit und Handhabung erschweren. Durch die Trennung kann jede Datei auf einen spezifischen Bereich fokussiert bleiben (z. B. Produktion oder Logistik).
@@ -160,28 +175,101 @@ Dieses Prinzip nennt sich **Normalisierung** in der relationalen Datenbanktheori
 
 
 #### 3) Wie viele der Komponenten K7 landeten in Fahrzeugen, die in Wehr, Landkreis Waldshut zugelassen wurden?
-Wir importieren die Dateie "Zulassungen_alle_fahrzeuge.csv".
-```{r message=FALSE, warning=FALSE}
+Importiert werden zunächst die Datei `Zulassungen_alle_fahrzeuge.csv` sowie die Dateien, die die Bestandteile der Fahrzeuge beinhalten.
+```{r warning=FALSE, message=FALSE}
+# Deklarierung der Pfade
+path_Zulassungen_alle_fahrzeuge <- file.path(getwd(), "Data", "Zulassungen", "Zulassungen_alle_fahrzeuge.csv")
+path_Bestandteile_Fahrzeuge_OEM1_Typ11 <- file.path(getwd(), "Data", "Fahrzeug", "Bestandteile_Fahrzeuge_OEM1_Typ11.csv")
+path_Bestandteile_Fahrzeuge_OEM1_Typ12 <- file.path(getwd(), "Data", "Fahrzeug", "Bestandteile_Fahrzeuge_OEM1_Typ12.csv")
+path_Bestandteile_Fahrzeuge_OEM2_Typ21 <- file.path(getwd(), "Data", "Fahrzeug", "Bestandteile_Fahrzeuge_OEM2_Typ21.csv")
+path_Bestandteile_Fahrzeuge_OEM2_Typ22 <- file.path(getwd(), "Data", "Fahrzeug", "Bestandteile_Fahrzeuge_OEM2_Typ22.csv")
+
+# Speicherung der Dateien jeweils in ein eigenes Data Frame
 Zulassungen_alle_Fahrzeuge <- read_csv2(
-  "Data\\Zulassungen\\Zulassungen_alle_fahrzeuge.csv",
+  path_Zulassungen_alle_fahrzeuge,
   col_names = c("ID", "IDNummer", "Gemeinden", "Zulassung"),
   skip = 1
   )
-```
-```{r warning=FALSE, message=FALSE}
-str(Zulassungen_alle_Fahrzeuge, give.attr = FALSE)
-```
+Bestandteile_Fahrzeuge_OEM1_Typ11 <- read_delim(path_Bestandteile_Fahrzeuge_OEM1_Typ11, ";", col_names = TRUE)
+Bestandteile_Fahrzeuge_OEM1_Typ12 <- read_delim(path_Bestandteile_Fahrzeuge_OEM1_Typ12, ";", col_names = TRUE)
+Bestandteile_Fahrzeuge_OEM2_Typ21 <- read_delim(path_Bestandteile_Fahrzeuge_OEM2_Typ21, ";", col_names = TRUE)
+Bestandteile_Fahrzeuge_OEM2_Typ22 <- read_delim(path_Bestandteile_Fahrzeuge_OEM2_Typ22, ";", col_names = TRUE)
 
-Um in dem DataFrame Zulassungen_alle_Fahrzeuge zu suchen, verwenden wir die Funktion filter(). Wir finden alle Daten, bei denen der Wert in der Spalte "Gemeinden" "WEHR" ist. Die Anzahl der gefundenen Einträge ermitteln wir mit der Funktion count(). Um nur die Zahl als Ergebnis zu erhalten, nutzen wir die Funktion pull(n).
+# Entfernung der ersten Spalte, die den Index erhält
+Bestandteile_Fahrzeuge_OEM1_Typ11[1] <- NULL
+Bestandteile_Fahrzeuge_OEM1_Typ12[1] <- NULL
+Bestandteile_Fahrzeuge_OEM2_Typ21[1] <- NULL
+Bestandteile_Fahrzeuge_OEM2_Typ22[1] <- NULL
+```
+Durch Entfernen der ersten Spalte bestehen die Data Frames nur aus ID Nummern; die ersten vier sind von Autoteilen und die fünfte des Fahrzeugs selbst. Es gilt nun folgende Tatsache: Nur Fahrzeuge, die in `Bestandteile_Fahrzeuge_OEM2_Typ22` enthalten sind, haben die Komponente _K7_, die einer Karosserie entspricht. Dies ist vorerst zu zeigen:
 ```{r warning=FALSE, message=FALSE}
-anzahl_K7_Wehr <- Zulassungen_alle_Fahrzeuge %>%
+check_K7 <- function(df){
+  K7_bool_vector <- apply(df, 1, function(row) {       # Geht durch jede Zeile (das bedeutet 1)
+    if (any(startsWith(row[-length(row)], "K7"))) {
+      return(TRUE)
+    } else {
+      return(FALSE)
+    }
+  })
+  # Von row wird die letzte Spalte (also ID_Fahrzeug) entfernt (row[-length(row)]) und dann untersucht, ob irgendein Eintrag mit "K7" anfängt ist; dementsprechend wird TRUE oder FALSE zurückgegeben. apply() vektorisiert den Vorgang auf das gesamte Data Frame, sodass ein Booleanvektor erstellt wird, der enthält, ob eine Zeile irgendeine Spalte hat, die mit "K7" anfängt.
+}
+print(all(check_K7(Bestandteile_Fahrzeuge_OEM2_Typ22)))
+print(any(check_K7(Bestandteile_Fahrzeuge_OEM1_Typ11)))
+print(any(check_K7(Bestandteile_Fahrzeuge_OEM1_Typ12)))
+print(any(check_K7(Bestandteile_Fahrzeuge_OEM2_Typ21)))
+```
+Die ID Nummern dieser Fahrzeuge fangen alle mit _22_ an und sind vom Anfang der IDs der anderen Fahrzeuge verschieden, was auch zu zeigen ist:
+```{r warning=FALSE, message=FALSE}
+print(all(startsWith(Bestandteile_Fahrzeuge_OEM2_Typ22$ID_Fahrzeug, "22")))
+print(any(startsWith(Bestandteile_Fahrzeuge_OEM1_Typ11$ID_Fahrzeug, "22")))
+print(any(startsWith(Bestandteile_Fahrzeuge_OEM1_Typ12$ID_Fahrzeug, "22")))
+print(any(startsWith(Bestandteile_Fahrzeuge_OEM2_Typ21$ID_Fahrzeug, "22")))
+```
+Anhand dieser Information kann jetzt die Anzahl an Komponenten _K7_, die in Fahrzeugen landeten, die in Wehr zugelassen wurden, aus `Zulassungen_alle_Fahrzeuge` gezählt werden.
+```{r warning=FALSE, message=FALSE}
+count_K7_Wehr <- Zulassungen_alle_Fahrzeuge %>%
   filter(Gemeinden == "WEHR") %>%
-  count() %>%
-  pull(n)
+  pull(IDNummer) %>%    # ID Spalte wird als Vektor aufgefasst
+  startsWith("22") %>%  # Untersucht, welche IDs mit "22" anfangen
+  sum()                 # Summiert dieser Booleanvektor auf
 ```
 ```{r, echo=TRUE}
-anzahl_K7_Wehr
+count_K7_Wehr
 ```
+
+#Es wird jetzt ein Vektor erstellt, der die ID Nummern derjenigen Fahrzeuge enthält, die die Komponente _K7_ haben. Dafür wird eine Hilfsfunktion `check_K7()` definiert, die jede Zeile des Data Frames Spalte für Spalte basierend auf den ersten zwei Buchstaben untersucht 
+
+#```{r warning=FALSE, message=FALSE}
+#check_K7 <- function(df){
+#  K7_id_vector <- apply(df, 1, function(row) {           # Geht durch jede Zeile (das bedeutet 1)
+#    if (any(substr(row[-length(row)], 1, 2) == "K7")) {
+#      return(row[length(row)])
+#    }
+#  })
+#  # Von row wird die letzte Spalte entfernt (row[-length(row)]). Dann wird ein Substring der ersten zwei Zeichen von jeder Spalte gebildet und falls irgendeiner dieser K7 ist, wird ID_Fahrzeug zurückgegeben. apply() vektorisiert den ganzen Vorgang auf das gesamte Data Frame, sodass ein ID Vektor erstellt wird.
+}
+
+#K7_id_vector <- c(check_K7(Bestandteile_Fahrzeuge_OEM1_Typ11), #check_K7(Bestandteile_Fahrzeuge_OEM1_Typ12), check_K7(Bestandteile_Fahrzeuge_OEM2_Typ21), #check_K7(Bestandteile_Fahrzeuge_OEM2_Typ22))
+#```
+#Die Struktur von `K7_id_vector` wird untersucht:
+#```{r warning=FALSE, message=FALSE}
+#str(K7_id_vector)
+#```
+#Wie zu erwarten, hat er so viele Elemente, wie das Data Frame `Bestandteile_Fahrzeuge_OEM2_Typ22`, denn nur Fahrzeuge enthalten in diesem haben die Karosserie _K7_. Zunächst werden alle Autos, die in Wehr zugelassen wurden, in einen Vektor getan.
+#```{r warning=FALSE, message=FALSE}
+#wehr_id_vector <- apply(Zulassungen_alle_Fahrzeuge, 1, function(row){
+#  if (row[3] == "WEHR") {return(row[length(row)])}
+#})
+#head(wehr_id_vector)
+##wehr_id_vector <- as.data.frame(wehr_id_vector)
+#```
+#Zuletzt wird ein Booleanvektor geschafft basierend darauf, ob die IDs in `wehr_id_vector` in `K7_id_vector` vorkommen, und dieser wird summiert, um endgültig die Anzahl an Komponenten _K7_, die in Fahrzeugen landeten, die in Wehr zugelassen wurden, zu erhalten.
+#```{r warning=FALSE, message=FALSE}
+#number_K7_Wehr <- sum(wehr_id_vector %in% K7_id_vector)
+#```
+#```{r, echo=TRUE}
+#number_K7_Wehr
+#```
 
 #### 4) Welche Datentypen haben die Attribute der Zulassungstabelle „Zulassungen_aller_Fahrzeuge“? Erstellen Sie dazu eine Tabelle in Markdown.
 | Attribut    | Datentyp    | Beschreibung                          |
