@@ -175,10 +175,10 @@ Das Prinzip nennt sich **Normalisierung** in der relationalen Datenbanktheorie. 
 
 
 #### 3) Wie viele der Komponenten K7 landeten in Fahrzeugen, die in Wehr, Landkreis Waldshut zugelassen wurden?
-Importiert werden zunächst die Datei `Zulassungen_alle_fahrzeuge.csv` sowie die Dateien, die die Bestandteile der Fahrzeuge beinhalten.
+Importiert werden zunächst die Datei `Zulassungen_alle_Fahrzeuge.csv` sowie die Dateien, die die Bestandteile der Fahrzeuge beinhalten.
 ```{r warning=FALSE, message=FALSE}
 # Deklarierung der Pfade
-path_Zulassungen_alle_fahrzeuge <- file.path(getwd(), "Data", "Zulassungen", "Zulassungen_alle_fahrzeuge.csv")
+path_Zulassungen_alle_Fahrzeuge <- file.path(getwd(), "Data", "Zulassungen", "Zulassungen_alle_Fahrzeuge.csv")
 path_Bestandteile_Fahrzeuge_OEM1_Typ11 <- file.path(getwd(), "Data", "Fahrzeug", "Bestandteile_Fahrzeuge_OEM1_Typ11.csv")
 path_Bestandteile_Fahrzeuge_OEM1_Typ12 <- file.path(getwd(), "Data", "Fahrzeug", "Bestandteile_Fahrzeuge_OEM1_Typ12.csv")
 path_Bestandteile_Fahrzeuge_OEM2_Typ21 <- file.path(getwd(), "Data", "Fahrzeug", "Bestandteile_Fahrzeuge_OEM2_Typ21.csv")
@@ -186,7 +186,7 @@ path_Bestandteile_Fahrzeuge_OEM2_Typ22 <- file.path(getwd(), "Data", "Fahrzeug",
 
 # Speicherung der Dateien jeweils in ein eigenes Data Frame
 Zulassungen_alle_Fahrzeuge <- read_csv2(
-  path_Zulassungen_alle_fahrzeuge,
+  path_Zulassungen_alle_Fahrzeuge,
   col_names = c("ID", "IDNummer", "Gemeinden", "Zulassung"),
   skip = 1
   )
@@ -272,10 +272,15 @@ count_K7_Wehr
 #```
 
 #### 4) Welche Datentypen haben die Attribute der Zulassungstabelle „Zulassungen_aller_Fahrzeuge“? Erstellen Sie dazu eine Tabelle in Markdown.
+Bisher ist die Struktur von `Zulassungen_alle_Fahrzeuge` nicht untersucht worden:
+```{r warning=FALSE, message=FALSE}
+str(Zulassungen_alle_Fahrzeuge, give.attr = FALSE)
+```
+Anhand dieser Information lässt sich dann folgende Tabelle aufstellen, wobei die ID-Spalte, die nach eigenem Ermessen benannt ist, keinen erkennbaren Zweck zu erfüllen scheint, sodass diese nicht aufgeführt wird.
 | Attribut    | Datentyp    | Beschreibung                          |
 |------------|------------|--------------------------------------|
-| IDNummer   | STRING     | Eindeutige Identifikationsnummer für das Fahrzeug |
-| Gemeinden  | STRING     | Name der Gemeinde, in der das Fahrzeug zugelassen ist |
+| IDNummer   | STRING     | Eindeutige Identifikationsnummer des Fahrzeugs |
+| Gemeinden  | STRING     | Name der Gemeinde, in der das Fahrzeug zugelassen wurde |
 | Zulassung  | DATE       | Datum der Fahrzeugzulassung im Format YYYY-MM-DD |
 
 
