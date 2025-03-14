@@ -69,46 +69,47 @@ DF_Logistikverzug_Komponente_Merged <- DF_Logistikverzug_Komponente_Merged  %>%
         Logistikverzug = as.numeric(Wareneingang - Produktionsdatum - 1)
     )
 ```
-#Es wird nun eine Spalte hinzugefügt, die den Logistikverzug des jeweiligen Teils beinhaltet. Um dieser zu berechnen, wird gezählt, wie viele Wochentage es zwischen dem Versanddatum und dem Wareneingangsdatum gibt. Es müssen allerdings bei der Bestimmung des Versanddatums einige Dinge beachtet werden. Es ist nämlich so, dass der Hersteller das Teil am auf den Produktionstag folgenden Werktag an die Logistikabteilung übergibt und die Versandvorbereitung diesen ganzen Werktag beansprucht. Der Versandstag wird also der darauffolgende Werktag. Es müssen also gewisse Fallunterscheidungen getroffen werden, basierend auf welchem Wochentag das Produktionsdatum entspricht und wie mit den Wochenendentagen umgegangen wird, die sich in dem Code deutlich machen (es wird die Fünf-Tage-Woche angenommen).
-#```{r warning=FALSE, message=FALSE}
-#overlap_test <- function(prod_date, arrival_date){
-#  dispatch_date <- case_when(   # case_when vektorisiert den Vorgang
-#    weekdays(prod_date) == "Thursday" ~ prod_date + 4,  # Auf Montag gesetzt
-#    weekdays(prod_date) == "Friday" ~ prod_date + 4,    # Auf Dienstag gesetzt
-#    weekdays(prod_date) == "Saturday" ~ prod_date + 3,  # "                  "
-#    TRUE ~ prod_date + 2 # Auf den zwei Tage späteren Versandtag gesetzt
-#   )
-#  dispatch_date <- as.Date(dispatch_date, origin = "1970-01-01")
-#  overlap_vector <- mapply(function(dispatch, arrival) {dispatch > arrival}, dispatch_date, #arrival_date)
-#  return(overlap_vector)
-#}
-#overlap_vector <- overlap_test(DF_Logistikverzug_Komponente_Merged$Produktionsdatum, #DF_Logistikverzug_Komponente_Merged$Wareneingang)
-#length(which(overlap_vector))
-#```
-#```{r warning=FALSE, message=FALSE}
-# Eine Funktion wird definiert, die die Anzahl an Wochentage zwischen dem Versanddatum und dem Wareneingangsdatum zählt. Sie arbeitet vektorisiert, sodass sie in mutate aufgerufen werden kann
-#shipping_delay <- function(prod_date, arrival_date){
-#  dispatch_date <- case_when(   # case_when vektorisiert den Vorgang
-#    weekdays(prod_date) == "Thursday" ~ prod_date + 4,  # Auf Montag gesetzt
-#    weekdays(prod_date) == "Friday" ~ prod_date + 4,    # Auf Dienstag gesetzt
-#    weekdays(prod_date) == "Saturday" ~ prod_date + 3,  # "                  "
-#    TRUE ~ prod_date + 2 # Auf den zwei Tage späteren Versandtag gesetzt
-#  )
-#  dispatch_date <- as.Date(dispatch_date, origin = "1970-01-01")
-#  print(head(dispatch_date))
+<!--
+Es wird nun eine Spalte hinzugefügt, die den Logistikverzug des jeweiligen Teils beinhaltet. Um dieser zu berechnen, wird gezählt, wie viele Wochentage es zwischen dem Versanddatum und dem Wareneingangsdatum gibt. Es müssen allerdings bei der Bestimmung des Versanddatums einige Dinge beachtet werden. Es ist nämlich so, dass der Hersteller das Teil am auf den Produktionstag folgenden Werktag an die Logistikabteilung übergibt und die Versandvorbereitung diesen ganzen Werktag beansprucht. Der Versandstag wird also der darauffolgende Werktag. Es müssen also gewisse Fallunterscheidungen getroffen werden, basierend auf welchem Wochentag das Produktionsdatum entspricht und wie mit den Wochenendentagen umgegangen wird, die sich in dem Code deutlich machen (es wird die Fünf-Tage-Woche angenommen).
+```{r warning=FALSE, message=FALSE}
+overlap_test <- function(prod_date, arrival_date){
+  dispatch_date <- case_when(   # case_when vektorisiert den Vorgang
+    weekdays(prod_date) == "Thursday" ~ prod_date + 4,  # Auf Montag gesetzt
+    weekdays(prod_date) == "Friday" ~ prod_date + 4,    # Auf Dienstag gesetzt
+    weekdays(prod_date) == "Saturday" ~ prod_date + 3,  # "                  "
+    TRUE ~ prod_date + 2 # Auf den zwei Tage späteren Versandtag gesetzt
+   )
+  dispatch_date <- as.Date(dispatch_date, origin = "1970-01-01")
+  overlap_vector <- mapply(function(dispatch, arrival) {dispatch > arrival}, dispatch_date, arrival_date)
+  return(overlap_vector)
+}
+overlap_vector <- overlap_test(DF_Logistikverzug_Komponente_Merged$Produktionsdatum, DF_Logistikverzug_Komponente_Merged$Wareneingang)
+length(which(overlap_vector))
+```
+```{r warning=FALSE, message=FALSE}
+ # Eine Funktion wird definiert, die die Anzahl an Wochentage zwischen dem Versanddatum und dem areneingangsdatum zählt. Sie arbeitet vektorisiert, sodass sie in mutate aufgerufen werden kann
+shipping_delay <- function(prod_date, arrival_date){
+  dispatch_date <- case_when(   # case_when vektorisiert den Vorgang
+    weekdays(prod_date) == "Thursday" ~ prod_date + 4,  # Auf Montag gesetzt
+    weekdays(prod_date) == "Friday" ~ prod_date + 4,    # Auf Dienstag gesetzt
+    weekdays(prod_date) == "Saturday" ~ prod_date + 3,  # "                  "
+    TRUE ~ prod_date + 2 # Auf den zwei Tage späteren Versandtag gesetzt
+  )
+  dispatch_date <- as.Date(dispatch_date, origin = "1970-01-01")
+  print(head(dispatch_date))
   
-#  count_workdays <- mapply(function(dispatch, arrival) {
-#  sum(!weekdays(seq(dispatch, arrival, by = "day")) %in% c("Saturday", "Sunday"))
-#  }, dispatch_date, arrival_date)
-#  # Berechnet, wie viele Arbeitstage es zwischen den beiden Daten gibt. Alle Daten von dispatch_date bis arrival_date werden als Vektor aufgefasst (seq) und dann ihrem entsprechenden Wochentag zugeordnet (weekdays). Diese Sequenz wird zu einem Booleanvektor durch den Vergleich mit c("Saturday", "Sunday"), sodass die Summation aller Einträge die Anzahl an TRUEs und somit Wochentage zurückgibt. Durch mapply() wird der ganze Vorgang paarweise auf die jeweiligen Einträge der zwei Vektoren angewandt.
-#  return(count_workdays)
-#}
+  count_workdays <- mapply(function(dispatch, arrival) {
+  sum(!weekdays(seq(dispatch, arrival, by = "day")) %in% c("Saturday", "Sunday"))
+  }, dispatch_date, arrival_date)
+  # Berechnet, wie viele Arbeitstage es zwischen den beiden Daten gibt. Alle Daten von dispatch_date bis arrival_date werden als Vektor aufgefasst (seq) und dann ihrem entsprechenden Wochentag zugeordnet (weekdays). Diese Sequenz wird zu einem Booleanvektor durch den Vergleich mit c("Saturday", "Sunday"), sodass die Summation aller Einträge die Anzahl an TRUEs und somit Wochentage zurückgibt. Durch mapply() wird der ganze Vorgang paarweise auf die jeweiligen Einträge der zwei Vektoren angewandt.
+  return(count_workdays)
+}
 
 # Mithilfe von shipping_delay wird der Mutate-Schritt ausgeführt
-#DF_Logistikverzug_Komponente_Merged <- DF_Logistikverzug_Komponente_Merged  %>% 
-#    mutate(Logistikverzug = shipping_delay(Produktionsdatum, Wareneingang))
-#```
-
+DF_Logistikverzug_Komponente_Merged <- DF_Logistikverzug_Komponente_Merged  %>% 
+    mutate(Logistikverzug = shipping_delay(Produktionsdatum, Wareneingang))
+```
+-->
 Das endgültige Data Frame hat dann folgende Struktur:
 ```{r warning=FALSE, message=FALSE}
 str(DF_Logistikverzug_Komponente_Merged, give.attr = FALSE)
@@ -236,39 +237,41 @@ count_K7_Wehr <- Zulassungen_alle_Fahrzeuge %>%
 count_K7_Wehr
 ```
 
-#Es wird jetzt ein Vektor erstellt, der die ID Nummern derjenigen Fahrzeuge enthält, die die Komponente _K7_ haben. Dafür wird eine Hilfsfunktion `check_K7()` definiert, die jede Zeile des Data Frames Spalte für Spalte basierend auf den ersten zwei Buchstaben untersucht 
+<!--
+Es wird jetzt ein Vektor erstellt, der die ID Nummern derjenigen Fahrzeuge enthält, die die Komponente _K7_ haben. Dafür wird eine Hilfsfunktion `check_K7()` definiert, die jede Zeile des Data Frames Spalte für Spalte basierend auf den ersten zwei Buchstaben untersucht 
 
-#```{r warning=FALSE, message=FALSE}
-#check_K7 <- function(df){
-#  K7_id_vector <- apply(df, 1, function(row) {           # Geht durch jede Zeile (das bedeutet 1)
-#    if (any(substr(row[-length(row)], 1, 2) == "K7")) {
-#      return(row[length(row)])
-#    }
-#  })
-#  # Von row wird die letzte Spalte entfernt (row[-length(row)]). Dann wird ein Substring der ersten zwei Zeichen von jeder Spalte gebildet und falls irgendeiner dieser K7 ist, wird ID_Fahrzeug zurückgegeben. apply() vektorisiert den ganzen Vorgang auf das gesamte Data Frame, sodass ein ID Vektor erstellt wird.
+```{r warning=FALSE, message=FALSE}
+check_K7 <- function(df){
+  K7_id_vector <- apply(df, 1, function(row) {           # Geht durch jede Zeile (das bedeutet 1)
+    if (any(substr(row[-length(row)], 1, 2) == "K7")) {
+      return(row[length(row)])
+    }
+  })
+  # Von row wird die letzte Spalte entfernt (row[-length(row)]). Dann wird ein Substring der ersten zwei Zeichen von jeder Spalte gebildet und falls irgendeiner dieser K7 ist, wird ID_Fahrzeug zurückgegeben. apply() vektorisiert den ganzen Vorgang auf das gesamte Data Frame, sodass ein ID Vektor erstellt wird.
 }
 
-#K7_id_vector <- c(check_K7(Bestandteile_Fahrzeuge_OEM1_Typ11), #check_K7(Bestandteile_Fahrzeuge_OEM1_Typ12), check_K7(Bestandteile_Fahrzeuge_OEM2_Typ21), #check_K7(Bestandteile_Fahrzeuge_OEM2_Typ22))
-#```
-#Die Struktur von `K7_id_vector` wird untersucht:
-#```{r warning=FALSE, message=FALSE}
-#str(K7_id_vector)
-#```
-#Wie zu erwarten, hat er so viele Elemente, wie das Data Frame `Bestandteile_Fahrzeuge_OEM2_Typ22`, denn nur Fahrzeuge enthalten in diesem haben die Karosserie _K7_. Zunächst werden alle Autos, die in Wehr zugelassen wurden, in einen Vektor getan.
-#```{r warning=FALSE, message=FALSE}
-#wehr_id_vector <- apply(Zulassungen_alle_Fahrzeuge, 1, function(row){
-#  if (row[3] == "WEHR") {return(row[length(row)])}
-#})
+K7_id_vector <- c(check_K7(Bestandteile_Fahrzeuge_OEM1_Typ11), check_K7(Bestandteile_Fahrzeuge_OEM1_Typ12), check_K7(Bestandteile_Fahrzeuge_OEM2_Typ21), check_K7(Bestandteile_Fahrzeuge_OEM2_Typ22))
+```
+Die Struktur von `K7_id_vector` wird untersucht:
+```{r warning=FALSE, message=FALSE}
+str(K7_id_vector)
+```
+Wie zu erwarten, hat er so viele Elemente, wie das Data Frame `Bestandteile_Fahrzeuge_OEM2_Typ22`, denn nur Fahrzeuge enthalten in diesem haben die Karosserie _K7_. Zunächst werden alle Autos, die in Wehr zugelassen wurden, in einen Vektor getan.
+```{r warning=FALSE, message=FALSE}
+wehr_id_vector <- apply(Zulassungen_alle_Fahrzeuge, 1, function(row){
+  if (row[3] == "WEHR") {return(row[length(row)])}
+})
 #head(wehr_id_vector)
-##wehr_id_vector <- as.data.frame(wehr_id_vector)
-#```
-#Zuletzt wird ein Booleanvektor geschafft basierend darauf, ob die IDs in `wehr_id_vector` in `K7_id_vector` vorkommen, und dieser wird summiert, um endgültig die Anzahl an Komponenten _K7_, die in Fahrzeugen landeten, die in Wehr zugelassen wurden, zu erhalten.
-#```{r warning=FALSE, message=FALSE}
-#number_K7_Wehr <- sum(wehr_id_vector %in% K7_id_vector)
-#```
-#```{r, echo=TRUE}
-#number_K7_Wehr
-#```
+#wehr_id_vector <- as.data.frame(wehr_id_vector)
+```
+Zuletzt wird ein Booleanvektor geschafft basierend darauf, ob die IDs in `wehr_id_vector` in `K7_id_vector` vorkommen, und dieser wird summiert, um endgültig die Anzahl an Komponenten _K7_, die in Fahrzeugen landeten, die in Wehr zugelassen wurden, zu erhalten.
+```{r warning=FALSE, message=FALSE}
+number_K7_Wehr <- sum(wehr_id_vector %in% K7_id_vector)
+```
+```{r, echo=TRUE}
+number_K7_Wehr
+```
+-->
 
 #### 4) Welche Datentypen haben die Attribute der Zulassungstabelle „Zulassungen_aller_Fahrzeuge“? Erstellen Sie dazu eine Tabelle in Markdown.
 Bisher ist die Struktur von `Zulassungen_alle_Fahrzeuge` nicht untersucht worden:
@@ -288,23 +291,18 @@ Es ist sinnvoll, die Daten auf einem Server zu speichern, weil dies die Zugängl
 
 #### 6) Am 11.08.2010 hat es einen Unfall mit Fahrerflucht gegeben. Von dem Kennzeichen des Unfallwagens fehlt jede Spur. Da Sie für das Kraftfahrtbundesamt arbeiten und fragt bittet Sie die Polizei um Mithilfe. Finden Sie heraus, wo das Fahrzeug mit der Karosseriebauteilnummer „K7-114-1142-31“ zugelassen wurde.
 Wie vorhin gezeigt, kann eine _K7_-Komponente nur einem Typ-22-Fahrzeug zugeordnet werden, sodass nur das Data Frame `Bestandteile_Fahrzeuge_OEM2_Typ22` nach der Fahrzeug-ID durchsucht werden muss.
-
-
-
-Zuerst suchen wir im DataFrame DF_Komponente_K7 nach dem Eintrag, bei dem die IDNummer den Wert "K7-114-1142-31" hat.
 ```{r message=FALSE, warning=FALSE}
-gesuchte_ID <- DF_Komponente_K7 %>%
-  filter(IDNummer == "K7-114-1142-31") %>%
-  pull(ID)
+gesuchte_Fahrzeug_ID <- Bestandteile_Fahrzeuge_OEM2_Typ22 %>%
+  filter(ID_Karosserie == "K7-114-1142-31") %>%
+  pull(ID_Fahrzeug)
 ```
 ```{r, echo=TRUE}
-gesuchte_ID
+gesuchte_Fahrzeug_ID
 ```
-
-Wir vergleichen die ID des gefundenen Ergebnisses auf der DF_Komponente_K7 mit der ID in der Tabelle Zulassungen_alle_Fahrzeuge.
+Anhand dieser ID wird nun in `Zulassungen_alle_Fahrzeuge` nach dem Zulassungsort des Fahrzeuges gesucht.
 ```{r message=FALSE, warning=FALSE}
 zugelassene_Gemeinde <- Zulassungen_alle_Fahrzeuge %>%
-  filter(ID == gesuchte_ID) %>%
+  filter(IDNummer == gesuchte_Fahrzeug_ID) %>%
   pull(Gemeinden)
 ```
 ```{r, echo=TRUE}
