@@ -1,12 +1,12 @@
 # Liste der benötigten Pakete
-required_packages <- c("shiny", "leaflet", "readr","shinythemes","geosphere","dplyr", "tidyr", "ggplot2")
+required_packages <- c("shiny", "leaflet", "leaflet.extras2", "readr","shinythemes","geosphere","dplyr", "tidyr", "ggplot2")
 
 # Überprüfen und installieren (falls notwendig)
 for (pkg in required_packages) {
   if (!requireNamespace(pkg, quietly = TRUE)) {
     install.packages(pkg)
   }
-  library(pkg, character.only = TRUE)
+  library(pkg, character.only = TRUE, quietly = TRUE, warn.conflicts = FALSE)
 }
 
 path0 <- file.path(getwd(), "Finaler_datensatz_Gruppe_14.csv")
@@ -25,26 +25,26 @@ ui <- fluidPage(
     "OEM1 Logistik- und Materialflussanalyse",
     img(src = "Logo.png", height = "50px")
     )),
-  shinythemes::themeSelector(),
+  #shinythemes::themeSelector(),
   sidebarLayout(
     sidebarPanel(
       # Eingabefeld für Fahrzeug-ID
         textInput("id", "Fahrzeug-ID", value = "", width = NULL, placeholder = "Fahrzeug-ID z.B.: 21-2-21-1434"),
-      #Auswahl ob alle Fahrzeugtypen oder einzelne Fahrzeugtypen bei der Analyse berücksichtigt werden
+      # Auswahl ob alle Fahrzeugtypen oder einzelne Fahrzeugtypen bei der Analyse berücksichtigt werden
       checkboxGroupInput("typ", 
                          "Wähle Fahrzeugtypen", 
                          choices = unique(Fahrzeug_Daten$Typ),
                          selected = character(0)),
       checkboxInput("select_all", "Alle auswählen", value = FALSE),
       
-      #Auswahl des Materialstroms (längster, kürzester oder Median)
+      # Auswahl des Materialstroms (längster, kürzester oder Median)
       checkboxGroupInput("stat", 
                          "Anzeige der statistischen Materialströme", 
                          choices = c("Längster Materialstrom", 
                                      "Kürzester Materialstrom", 
                                      "Median Materialstrom"),
                          selected = "Längster Materialstrom"),
-      #Auswahl der betrachteten Ebenen
+      # Auswahl der betrachteten Ebenen
       checkboxGroupInput("ebenen", 
                          "Betrachtete Ebenen der Materialströme", 
                          choices = c("Einzelteilwerk zu Komponentenwerk", 
@@ -66,7 +66,7 @@ ui <- fluidPage(
 server <- function(input,
                    output,
                    session){
-  #funktion der alle auswählen möglichkeit
+  # Funktion der Alle-Auswählen-Möglichkeit
   observe({
     # Wenn "Alle auswählen" aktiviert ist, alle Optionen aktivieren
     if(input$select_all) {
@@ -84,7 +84,7 @@ server <- function(input,
     Fahrzeug_Daten[Fahrzeug_Daten$ID_Fahrzeug == input$id, ]
   })
   
-  # Ermittelung der Fahrzeuge mit dem Materialstrom welcher in der Summe am längsten, kürzesten oder im Median ist
+  # Ermittlung der Fahrzeuge mit dem Materialstrom, welcher in der Summe am längsten, kürzesten oder im Median ist
   stat_vehicle <-  reactive({
     filtered_Fahrzeug_Daten <- Fahrzeug_Daten %>%
       filter(Typ %in% input$typ)
@@ -104,7 +104,7 @@ server <- function(input,
     vehicle
   })
   
-  #funktion zum erstellen der Visualisierung des Materialstroms
+  # Funktion zum Erstellen der Visualisierung des Materialstroms
   visualize_path <- function(map, vehicle, color, label){
     
     # Einzelteil-Transportlinien zum Motor-Werk
@@ -115,7 +115,7 @@ server <- function(input,
         m_teil_lat <- vehicle[[paste0("T", i, "_Motor_Werk_Breitengrad")]]
       
         map <- map %>%
-          addPolylines(lng = c(m_teil_lng, motor_werk[1]), lat = c(m_teil_lat, motor_werk[2]), color = color, weight = 2, opacity = 0.7, label = label)
+          addPolylines(lng = c(m_teil_lng, motor_werk[1]), lat = c(m_teil_lat, motor_werk[2]), color = color, weight = 2, opacity = 0.5, label = label)
       }
     }
     
@@ -127,7 +127,7 @@ server <- function(input,
         s_teil_lat <- vehicle[[paste0("T", i, "_Schaltung_Werk_Breitengrad")]]
         
         map <- map %>%
-          addPolylines(lng = c(s_teil_lng, schaltung_werk[1]), lat = c(s_teil_lat, schaltung_werk[2]), color = color, weight = 2, opacity = 0.7, label = label)
+          addPolylines(lng = c(s_teil_lng, schaltung_werk[1]), lat = c(s_teil_lat, schaltung_werk[2]), color = color, weight = 2, opacity = 0.5, label = label)
       }
     }
     
@@ -135,21 +135,22 @@ server <- function(input,
     fahrzeug_werk <- c(vehicle$ID_Fahrzeug_Werk_Laengengrad, vehicle$ID_Fahrzeug_Werk_Breitengrad)
     if("Komponentenwerk zu OEM" %in% input$ebenen){
       map <- map %>%
-        addPolylines(lng = c(motor_werk[1], fahrzeug_werk[1]), lat = c(motor_werk[2], fahrzeug_werk[2]), color = color, weight = 2, opacity = 0.7, label = label) %>%
-        addPolylines(lng = c(schaltung_werk[1], fahrzeug_werk[1]), lat = c(schaltung_werk[2], fahrzeug_werk[2]), color = color, weight = 2, opacity = 0.7, label = label)
+        addPolylines(lng = c(motor_werk[1], fahrzeug_werk[1]), lat = c(motor_werk[2], fahrzeug_werk[2]), color = color, weight = 2, opacity = 0.6, label = label) %>%
+        addPolylines(lng = c(schaltung_werk[1], fahrzeug_werk[1]), lat = c(schaltung_werk[2], fahrzeug_werk[2]), color = color, weight = 2, opacity = 0.6, label = label)
     }
    
     # Fahrzeug-Transportlinie zum Verteilerzentrum
     verteilerzentrum <- c(vehicle$Laengengrad_Landeshauptstadt, vehicle$Breitengrad_Landeshauptstadt)
     if("OEM zu Verteilerzentrum" %in% input$ebenen){
       map <- map %>%
-        addPolylines(lng = c(fahrzeug_werk[1], verteilerzentrum[1]), lat = c(fahrzeug_werk[2], verteilerzentrum[2]), color = color, weight = 2, opacity = 0.7, , label = label) 
+        addPolylines(lng = c(fahrzeug_werk[1], verteilerzentrum[1]), lat = c(fahrzeug_werk[2], verteilerzentrum[2]), color = color, weight = 2, opacity = 0.7, , label = label) %>%
+        addArrowheads(., frequency = 5, size = 2, stroke = TRUE)
     }
     
     return(map)
   }
   
-  # Erstelle eine Karte mit Materialflüssen für eingegebene ID
+  # Erstellt eine Karte mit Materialflüssen für eingegebene ID
   output$map <- renderLeaflet({
     map <- leaflet() %>%
       addProviderTiles("OpenStreetMap") %>%
@@ -166,7 +167,7 @@ server <- function(input,
     if (is.null(stat_labels)) {
       stat_colors <- NULL
     } else {
-      stat_colors <- c("green", "red", "pink")
+      stat_colors <- c("purple", "red", "yellow")
     }
     if (!is.null(input$stat)) {
       i <- 1
