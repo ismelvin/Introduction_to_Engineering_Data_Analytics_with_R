@@ -162,17 +162,16 @@ hist_plot
 ```
 
 #### 2) Warum ist es sinnvoll, die Ihnen bereitgestellten Daten in separaten Dateien abzulegen und nicht alles in einer riesigen Tabelle abzuspeichern (4 Argumente)? Wie nennt sich das zugrunde liegende Datenbankkonzept?
-Das Prinzip nennt sich **Normalisierung** in der relationalen Datenbanktheorie. Es hilft, Redundanzen zu vermeiden, Daten inkonsistenten Zuständen vorzubeugen und die Effizienz bei der Verarbeitung zu verbessern.
+Das Prinzip nennt sich **Normalisierung** in der relationalen Datenbanktheorie. Es hilft, Redundanzen zu vermeiden, Übersichtlichkeit zu fördern, Rechen- und Speicherkapazität zu reduzieren und Fehler bei der Verarbeitung zu minimieren.
 
-* Bessere Datenstruktur und Übersichtlichkeit
-  + Wenn alle Informationen in einer riesigen Tabelle gespeichert wären, würde dies die Lesbarkeit und Handhabung erschweren. Durch die Trennung kann jede Datei auf einen spezifischen Bereich fokussiert bleiben (z. B. Produktion oder Logistik).
-* Effiziente Datenverwaltung und Wartung
-  + Änderungen oder Aktualisierungen (z. B. Logistikverzögerungen) können gezielt in der jeweiligen Datei vorgenommen werden, ohne die gesamte Datenstruktur zu beeinträchtigen. Dies erleichtert die Wartung und reduziert das Risiko von Fehlern.
-* Vermeidung von Redundanzen und Speicherplatzoptimierung
-  + In einer großen Tabelle könnten sich viele Informationen (wie Herstellernummern oder Werksnummern) unnötig oft wiederholen. Durch die Trennung der Daten in verschiedene Dateien wird diese Redundanz minimiert, was Speicherplatz spart und die Datenkonsistenz erhöht.
-* Flexibilität bei der Analyse und Verarbeitung
-  + Unterschiedliche Abteilungen oder Analyseverfahren benötigen oft nur bestimmte Daten. Durch die Trennung können die relevanten Informationen gezielt genutzt werden, ohne dass die gesamte Datenmenge verarbeitet werden muss.
-
+* Vermeidung von Redundanzen
+  + In einer großen Tabelle könnten sich viele Informationen (wie Herstellernummern oder Werksnummern) unnötig oft wiederholen. Durch die Trennung der Daten in verschiedene Dateien, die dann über eine gewisse gemeinsame ID Nummer aufgreifbar sind, werden diese Redundanzen reduziert, was Speicherplatz spart und die Datenkonsistenz erhöht.
+* Übersichtlichere Datenstruktur für Analyse
+  + Wenn alle Informationen in einer riesigen Tabelle gespeichert wären, würde dies die Lesbarkeit und Handhabung erschweren. Wenn die Daten stattdessen normalisiert werden, kann jede Datei auf einen spezifischen Bereich fokussiert bleiben (z. B. Produktion oder Logistik). Hierdurch können unterschiedliche Abteilungen oder Analyseverfahren, die oft nur bestimmte Daten benötigen, gezielt die relevanten Informationen aus der relevanten Tabelle aussuchen, statt die gesamte Datenmenge für diese zu durchmustern.
+* Weniger anspruchsvolle Rechen- und Speicherkapazität
+  + Weiterhin beansprucht die Analyse einer solchen aufgeteilten Datenmenge auch weniger Speicher bzw. Rechenleistung, als wenn die gesamte Datenmenge geladen und auf diese Operationen durchgeführt werden müssen (insbesondere Funktionen wie `apply()`, die durch das gesamte Data Frame gehen)
+* Einfachere und weniger fehleranfällige Datenverarbeitung
+  + Änderungen oder Aktualisierungen, die an den Daten vorgenommen werden (z. B. Aktualisierung einer Addresse), können gezielt an einer Stelle in der jeweiligen Datei ausgeführt werden anstatt von vielen Stellen in der großen unnormalisierten Tabelle. Dies erleichtert und beschleunigt den Wartungsprozess und reduziert sein Fehlerrisiko.
 
 #### 3) Wie viele der Komponenten K7 landeten in Fahrzeugen, die in Wehr, Landkreis Waldshut zugelassen wurden?
 Importiert werden zunächst die Datei `Zulassungen_alle_Fahrzeuge.csv` sowie die Dateien, die die Bestandteile der Fahrzeuge beinhalten.
