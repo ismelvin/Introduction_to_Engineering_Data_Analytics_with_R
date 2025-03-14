@@ -12,36 +12,6 @@ for (pkg in required_packages) {
 path0 <- file.path(getwd(), "Finaler_datensatz_Gruppe_14.csv")
 Fahrzeug_Daten <- read_delim(path0, ";", col_names = TRUE)
 
-Fahrzeug_Daten <- Fahrzeug_Daten %>%
-  mutate(
-    # Distanz zwischen Einzelteilen und Motor-Werk
-    Dist_T1_Motor = distHaversine(cbind(T1_Motor_Werk_Laengengrad, T1_Motor_Werk_Breitengrad),
-                                  cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
-    Dist_T2_Motor = distHaversine(cbind(T2_Motor_Werk_Laengengrad, T2_Motor_Werk_Breitengrad),
-                                  cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
-    Dist_T3_Motor = distHaversine(cbind(T3_Motor_Werk_Laengengrad, T3_Motor_Werk_Breitengrad),
-                                  cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
-    Dist_T4_Motor = distHaversine(cbind(T4_Motor_Werk_Laengengrad, T4_Motor_Werk_Breitengrad),
-                                  cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad)),
-    
-    # Distanz zwischen Einzelteilen und Schaltung-Werk
-    Dist_T1_Schaltung = distHaversine(cbind(T1_Schaltung_Werk_Laengengrad, T1_Schaltung_Werk_Breitengrad),
-                                      cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
-    Dist_T2_Schaltung = distHaversine(cbind(T2_Schaltung_Werk_Laengengrad, T2_Schaltung_Werk_Breitengrad),
-                                      cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
-    Dist_T3_Schaltung = distHaversine(cbind(T3_Schaltung_Werk_Laengengrad, T3_Schaltung_Werk_Breitengrad),
-                                      cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
-    
-    # Distanz zwischen Motor-Werk und Fahrzeug-Werk
-    Dist_Motor_Fahrzeug = distHaversine(cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad),
-                                        cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad)),
-    
-    # Distanz zwischen Schaltung-Werk und Fahrzeug-Werk
-    Dist_Schaltung_Fahrzeug = distHaversine(cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad),
-                                            cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad)),
-  )
-
-
 # Shiny app
 ui <- fluidPage(
   # Custom CSS für die Farben
@@ -219,19 +189,35 @@ server <- function(input,
   #Erstellen des Boxplots
   output$boxplot <- renderPlot({
     
-    #df_rest <- Fahrzeug_Daten %>%
-      
-      #select()
-    vehicle_label <- paste("Fahrzeug", input$id)
-    plot_data_vehicle  <- selected_vehicle() %>%
-      select(Dist_T1_Motor, Dist_T2_Motor, Dist_T3_Motor, Dist_T4_Motor, Dist_T1_Schaltung, Dist_T2_Schaltung, Dist_T3_Schaltung, Dist_Motor_Fahrzeug, Dist_Schaltung_Fahrzeug, Dist_OEM_Vertrieb) %>%
-      pivot_longer(cols = everything(), names_to = "name", values_to = "Distanz")
+    plot_ebenen <- c()
+    if("Einzelteilwerk zu Komponentenwerk" %in% input$ebenen){
+      plot_ebenen <- c(plot_ebenen, "Dist_Teile")
+    }
+    if("Komponentenwerk zu OEM" %in% input$ebenen){
+      plot_ebenen <- c(plot_ebenen, "Dist_Komponenten")
+    }
+    if("OEM zu Verteilerzentrum" %in% input$ebenen){
+      plot_ebenen <- c(plot_ebenen, "Dist_OEM_Vertrieb")
+    }
     
-    ggplot() +
-      geom_boxplot(data = plot_data_vehicle, aes(x = "Fahrzeug", y = Distanz)) +
-      xlab(paste("Fahrzeug", input$id))
-      
+    if (length(plot_ebenen) == 0) {
+      return(ggplot() + theme_void() + ggtitle("Keine Ebenen ausgewählt"))
+    }
     
+    print("Ausgewählte Ebenen:")
+    print(plot_ebenen)
+    
+    
+    plot_data  <- Fahrzeug_Daten %>%
+      select(Typ, all_of(plot_ebenen)) %>%
+      pivot_longer(cols = all_of(plot_ebenen), names_to = "Ebene", values_to = "Distanz") 
+        
+    
+    print("Struktur von plot_data nach pivot_longer():")
+    print(tail(plot_data))
+    
+    ggplot(data = plot_data, aes(x = as.factor(Typ), y = Distanz)) +
+      geom_boxplot()
   })
   
   output$table <- renderTable({
