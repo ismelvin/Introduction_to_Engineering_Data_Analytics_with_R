@@ -363,7 +363,14 @@ server <- function(input,
     # Erstelle das umliegende Layout des Plot
     fig <- fig %>% layout(
       title = "Materialfluss von Bauteihersteller zu OEM-Werk",
-      font = list(size = 10)
+      font = list(size = 10),
+      # Annotation als Legende, da klassische Legende in Plotly bei Sankey-Plots nur Schwer umsetzbar ist.
+      annotations = list(
+        list(x = 0.94, y = 1, text = "<b>Legende:</b>", showarrow = FALSE, xref = "paper", yref = "paper"),
+        list(x = 0.95, y = 0.9, text = "<span style='color:blue'> Tier1-Werke </span>", showarrow = FALSE, xref = "paper", yref = "paper"),
+        list(x = 0.945, y = 0.85, text = "<span style='color:darkblue'> OEM-Werke</span>", showarrow = FALSE, xref = "paper", yref = "paper"),
+        list(x = 0.95, y = 0.95, text = "<span style='color:lightblue'> Tier2-Werke </span>", showarrow = FALSE, xref = "paper", yref = "paper")
+      )
     )
     
     # Gebe den Plot zurück
