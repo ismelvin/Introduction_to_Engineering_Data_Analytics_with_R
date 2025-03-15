@@ -1,5 +1,5 @@
 # Liste der benötigten Pakete
-required_packages <- c("shiny", "leaflet", "readr","shinythemes","geosphere","dplyr", "tidyr", "ggplot2")
+required_packages <- c("shiny", "leaflet", "readr","shinythemes","geosphere","dplyr", "tidyr", "ggplot2", "plotly")
 
 # Überprüfen und installieren (falls notwendig)
 for (pkg in required_packages) {
@@ -9,8 +9,8 @@ for (pkg in required_packages) {
   library(pkg, character.only = TRUE)
 }
 
-path0 <- file.path(getwd(), "Finaler_datensatz_Gruppe_14.csv")
-Fahrzeug_Daten <- read_delim(path0, ";", col_names = TRUE)
+path <- file.path(getwd(), "Finaler_datensatz_Gruppe_14.csv")
+Fahrzeug_Daten <- read_delim(path, ";", col_names = TRUE)
 
 # Shiny app
 ui <- fluidPage(
@@ -25,7 +25,7 @@ ui <- fluidPage(
     "OEM1 Logistik- und Materialflussanalyse",
     img(src = "Logo.png", height = "50px")
     )),
-  shinythemes::themeSelector(),
+  #shinythemes::themeSelector(),
   sidebarLayout(
     sidebarPanel(
       # Eingabefeld für Fahrzeug-ID
@@ -58,6 +58,7 @@ ui <- fluidPage(
       # Output Karte
       leafletOutput("map", height = "600px"),
       plotOutput("boxplot"),
+      plotlyOutput("sankeyplot"),
       tableOutput("table")
     )
   )
@@ -219,6 +220,97 @@ server <- function(input,
     ggplot(data = plot_data, aes(x = as.factor(Typ), y = Distanz)) +
       geom_boxplot()
   })
+  
+  
+  
+  
+  
+  
+  output$sankeyplot <- renderPlotly({
+    # Mit plotly das ggplot nen extra Packet aus einem Github benötigt
+    
+    #------------------------------------------------
+    
+    # Aktueller Code ist in der Datei Sankey weil ich dort die Variablen und Df genauer betrachten kann
+    # um herauszufinden was schief läuft
+    
+    #------------------------------------------------
+    
+    Werke_Output <- list(
+      Fahrzeug_Daten$T3_Schaltung_Werk_ORT, Fahrzeug_Daten$T2_Schaltung_Werk_ORT, Fahrzeug_Daten$T1_Schaltung_Werk_ORT,
+      Fahrzeug_Daten$T4_Motor_Werk_ORT, Fahrzeug_Daten$T3_Motor_Werk_ORT, Fahrzeug_Daten$T2_Motor_Werk_ORT, Fahrzeug_Daten$T1_Motor_Werk_ORT,
+      Fahrzeug_Daten$ID_Schaltung_Werk_ORT, Fahrzeug_Daten$ID_Motor_Werk_ORT
+    )
+    
+    Werke_Input <- list(
+      Fahrzeug_Daten$ID_Schaltung_Werk_ORT, Fahrzeug_Daten$ID_Schaltung_Werk_ORT, Fahrzeug_Daten$ID_Schaltung_Werk_ORT,
+      Fahrzeug_Daten$ID_Motor_Werk_ORT, Fahrzeug_Daten$ID_Motor_Werk_ORT, Fahrzeug_Daten$ID_Motor_Werk_ORT, Fahrzeug_Daten$ID_Motor_Werk_ORT,
+      Fahrzeug_Daten$ID_Fahrzeug_Werk_ORT, Fahrzeug_Daten$ID_Fahrzeug_Werk_ORT
+    )
+    
+    value_nodes <- rep(5, length(Werke_Output))
+    
+    unique_vals <- unique(c(unlist(Werke_Output), unlist(Werke_Input)))
+    
+    assign_numbers <- function(lst) {
+      return(lapply(lst, function(x) match(x, unique_vals) -1))
+    }
+    
+    Werke_Input <- unlist(assign_numbers(Werke_Input))
+    Werke_Output <- unlist(assign_numbers(Werke_Output))
+    
+    max_index <- length(unique_vals) - 1
+    if (any(Werke_Output > max_index) | any(Werke_Input > max_index)) {
+      print("Ungültige Indizes!")
+    }
+    
+    unused_nodes <- setdiff(0:(length(unique_vals) - 1), c(Werke_Output, Werke_Input))
+    if (length(unused_nodes) > 0) {
+      print("Unbenutzte Knoten: ")
+      print(unique_vals[unused_nodes + 1])
+    }
+    
+    
+    
+    fig <- plot_ly(
+      type = "sankey",
+      orientation = "h",
+      
+      node = list(
+        label = as.vector(unique_vals),
+        color = rep("blue", length(unique_vals)),
+        pad = 5,
+        thickness = 10,
+        line = list(
+          color = "black",
+          width = 0.25
+        )
+      ),
+      
+      link = list(
+        source = Werke_Output,
+        target = Werke_Input,
+        value = value_nodes
+      )
+    )
+    
+    
+    fig <- fig %>% layout(
+      title = "Materialfluss von Bauteihersteller zu OEM-Werk",
+      font = list(
+        size = 10
+      )
+    )
+    
+    fig
+  })
+  
+  
+  
+  
+  
+  
+  
   
   output$table <- renderTable({
     head(Fahrzeug_Daten)
