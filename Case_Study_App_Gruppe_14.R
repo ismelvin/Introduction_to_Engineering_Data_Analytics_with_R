@@ -1,5 +1,5 @@
 # Liste der benötigten Pakete
-required_packages <- c("shiny", "leaflet", "readr","shinythemes","geosphere","dplyr", "tidyr", "ggplot2", "plotly")
+required_packages <- c("shiny", "leaflet", "readr","shinythemes","geosphere","dplyr", "tidyr", "ggplot2", "plotly", "data.table", "DT")
 
 # Überprüfen und installieren (falls notwendig)
 for (pkg in required_packages) {
@@ -77,7 +77,7 @@ ui <- fluidPage(
                   ),
                   tabPanel("Tabelle",
                            h3("zugrundeliegenden Datensatz als Tabelle"),
-                           tableOutput("table")
+                           dataTableOutput("table")
                   )
         
       )
@@ -375,10 +375,12 @@ server <- function(input,
     fig
   })
   
-
-  output$table <- renderTable({
-    head(Fahrzeug_Daten)
+  # Rendert die Tabelle
+  output$table <- renderDataTable({
+    # Suchfunktion ist deaktiviert da die App sonst crashed
+    datatable(Fahrzeug_Daten, options = list(searching = FALSE))
   })
+    
 }
 
 shinyApp(ui = ui, server = server)
