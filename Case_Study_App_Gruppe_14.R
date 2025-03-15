@@ -1,5 +1,5 @@
 # Liste der benötigten Pakete
-required_packages <- c("shiny", "leaflet", "readr","shinythemes","geosphere","dplyr", "tidyr", "ggplot2")
+required_packages <- c("shiny", "leaflet", "readr","shinythemes","geosphere","dplyr", "tidyr", "ggplot2", "plotly")
 
 # Überprüfen und installieren (falls notwendig)
 for (pkg in required_packages) {
@@ -15,36 +15,43 @@ Fahrzeug_Daten <- read_delim(path0, ";", col_names = TRUE)
 # Shiny app
 ui <- fluidPage(
   # Custom CSS für die Farben
-  tags$style(HTML("
-    body {
+  tags$head(
+    tags$style(HTML("
+      body {
       background-color: LightSteelBlue;
+      color: white;
       font-family: 'Arial', sans-serif;
     }
-  ")),
+    "))
+  ),
   titlePanel(div(
     "OEM1 Logistik- und Materialflussanalyse",
     img(src = "Logo.png", height = "50px")
     )),
-  shinythemes::themeSelector(),
   sidebarLayout(
-    sidebarPanel(
-      # Eingabefeld für Fahrzeug-ID
+    sidebarPanel( tags$style(".well {background-color:#7d828c;color: white;}"),
+      # Eingabefelder für ersten Tab
+      conditionalPanel(
+        condition = "input.tabs === 'tab1",
+        # Eingabefeld für Fahrzeug-ID
         textInput("id", "Fahrzeug-ID", value = "", width = NULL, placeholder = "Fahrzeug-ID z.B.: 21-2-21-1434"),
-      #Auswahl ob alle Fahrzeugtypen oder einzelne Fahrzeugtypen bei der Analyse berücksichtigt werden
-      checkboxGroupInput("typ", 
-                         "Wähle Fahrzeugtypen", 
-                         choices = unique(Fahrzeug_Daten$Typ),
-                         selected = character(0)),
-      checkboxInput("select_all", "Alle auswählen", value = FALSE),
+        #Auswahl ob alle Fahrzeugtypen oder einzelne Fahrzeugtypen bei der Analyse berücksichtigt werden
+        checkboxGroupInput("typ", 
+                           "Wähle Fahrzeugtypen", 
+                           choices = unique(Fahrzeug_Daten$Typ),
+                           selected = character(0)),
+        checkboxInput("select_all", "Alle auswählen", value = FALSE),
+        #Auswahl des Materialstroms (längster, kürzester oder Median)
+        checkboxGroupInput("stat", 
+                           "Anzeige der statistischen Materialströme", 
+                           choices = c("Längster Materialstrom", 
+                                       "Kürzester Materialstrom", 
+                                       "Median Materialstrom"),
+                           selected = "Längster Materialstrom"),
+        ),
       
-      #Auswahl des Materialstroms (längster, kürzester oder Median)
-      checkboxGroupInput("stat", 
-                         "Anzeige der statistischen Materialströme", 
-                         choices = c("Längster Materialstrom", 
-                                     "Kürzester Materialstrom", 
-                                     "Median Materialstrom"),
-                         selected = "Längster Materialstrom"),
-      #Auswahl der betrachteten Ebenen
+      
+      #Auswahl der betrachteten Ebenen (für beide tabs sichtbar)
       checkboxGroupInput("ebenen", 
                          "Betrachtete Ebenen der Materialströme", 
                          choices = c("Einzelteilwerk zu Komponentenwerk", 
@@ -55,10 +62,21 @@ ui <- fluidPage(
                                       "OEM zu Verteilerzentrum")),
     ),
     mainPanel(
-      # Output Karte
-      leafletOutput("map", height = "600px"),
-      plotOutput("boxplot"),
-      tableOutput("table")
+      tabsetPanel(id = "tabs",
+                  tabPanel("Karte",
+                           h3("Karte der Materialströme"),
+                           leafletOutput("map", height = "600px")
+                  ),
+                  tabPanel("Boxplot",
+                           h3("Vergleich der Materialströme nach Fahrzeugtyp"),
+                           plotlyOutput("boxplot")
+                  ),
+                  tabPanel("Tabelle",
+                           h3("zugrundeliegenden Datensatz als Tabelle"),
+                           tableOutput("table")
+                  )
+        
+      )
     )
   )
 )
@@ -187,7 +205,7 @@ server <- function(input,
   })
   
   #Erstellen des Boxplots
-  output$boxplot <- renderPlot({
+  output$boxplot <- renderPlotly({
     
     plot_ebenen <- c()
     if("Einzelteilwerk zu Komponentenwerk" %in% input$ebenen){
@@ -204,20 +222,24 @@ server <- function(input,
       return(ggplot() + theme_void() + ggtitle("Keine Ebenen ausgewählt"))
     }
     
-    print("Ausgewählte Ebenen:")
-    print(plot_ebenen)
-    
-    
     plot_data  <- Fahrzeug_Daten %>%
       select(Typ, all_of(plot_ebenen)) %>%
       pivot_longer(cols = all_of(plot_ebenen), names_to = "Ebene", values_to = "Distanz") 
-        
     
-    print("Struktur von plot_data nach pivot_longer():")
-    print(tail(plot_data))
-    
-    ggplot(data = plot_data, aes(x = as.factor(Typ), y = Distanz)) +
-      geom_boxplot()
+    plotly_boxplot <- plot_ly(
+      data = plot_data,
+      x = ~as.factor(Typ),
+      y = ~Distanz,
+      color = ~Ebene,  # Farbige Gruppen für bessere Übersicht
+      type = "box"
+    ) %>%
+      layout(
+        xaxis = list(title = "Fahrzeugtyp"),
+        yaxis = list(title = "Distanz (km)"),
+        boxmode = "group"
+      )
+    options(warn = -1) #unterdrückt Warnung das angeblich das layout attribut boxmode nicht existiert
+    plotly_boxplot
   })
   
   output$table <- renderTable({
