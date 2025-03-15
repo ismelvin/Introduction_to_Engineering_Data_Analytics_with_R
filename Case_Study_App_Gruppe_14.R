@@ -82,7 +82,22 @@ ui <- fluidPage(
                            plotlyOutput("sankeyplot")
                   ),
                   tabPanel("Tabelle",
-                           h3("zugrundeliegenden Datensatz als Tabelle"),
+                           h3("Zugrundeliegenden Datensatz als Tabelle"),
+                           div(
+                             # Teilt die Checkbox-Gruppe in zwei Spalten auf
+                             style = "column-count: 2;",
+                             # Checkboxen zur Spaltenauswahl
+                             checkboxGroupInput("tabelle",
+                                                "Auswählbare Spalten des Datensatzes",
+                                                choices = colnames(Fahrzeug_Daten),
+                                                selected = c("ID_Fahrzeug",
+                                                             "ID_Fahrzeug_Werk_ORT",
+                                                             "ID_Schaltung_Werk_ORT",
+                                                             "ID_Motor_Werk_ORT",
+                                                             "Landeshauptstadt")
+                               
+                             )
+                           ),
                            dataTableOutput("table")
                   )
         
@@ -383,8 +398,14 @@ server <- function(input,
   
   # Rendert die Tabelle
   output$table <- renderDataTable({
+    # Überprüft das die Tabelle nicht leer ist
+    req(input$tabelle)
+    # Bestimmt die ausgewählten Spalten, welche in der Tabelle erscheinen sollen
+    selected_cols <- Fahrzeug_Daten[, input$tabelle, drop = FALSE]
+
+    
     # Suchfunktion ist deaktiviert da die App sonst crashed
-    datatable(Fahrzeug_Daten, options = list(searching = FALSE))
+    datatable(selected_cols, options = list(searching = FALSE))
   })
     
 }
