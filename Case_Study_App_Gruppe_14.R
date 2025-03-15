@@ -71,6 +71,10 @@ ui <- fluidPage(
                            h3("Vergleich der Materialströme nach Fahrzeugtyp"),
                            plotlyOutput("boxplot")
                   ),
+                  tabPanel("Materialfluss",
+                           h3("Materialfluss-Diagramm"),
+                           plotlyOutput("sankeyplot")
+                  ),
                   tabPanel("Tabelle",
                            h3("zugrundeliegenden Datensatz als Tabelle"),
                            tableOutput("table")
