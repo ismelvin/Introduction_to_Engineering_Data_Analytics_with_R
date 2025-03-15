@@ -377,9 +377,11 @@ Bestandteile_Schaltung <- union(Bestandteile_Schaltung, Bestandteile_K3SG2)
 ```
 Diese Daten werden dann dem Data Frame `Fahrzeuge` hinzugefügt. Dabei werden die Motorbestanteile den Motoren zugeordnet und die Schaltungsbestandteile den Schaltungen.
 ```{r message=FALSE, warning=FALSE}
-
+# Ordnet die Motorbestandteile den Motoren der Fahrzeugen zugeordnet
 Fahrzeuge <- Fahrzeuge %>%
   left_join(Bestandteile_Motor, by = "ID_Motor")
+
+# Ordnet die Motorbestandteile den Schlatungen der Fahrzeugen zugeordnet
 Fahrzeuge <- Fahrzeuge %>%
   left_join(Bestandteile_Schaltung, by = "ID_Schaltung")
 ```
@@ -398,13 +400,18 @@ Bestandteile_K3SG1 <- NULL
 Bestandteile_K3SG2 <- NULL
 ```
 
+
+
 ### Nachverfolgen der Produktionskette
-In diesem Teilschritt werden allen Schritten in der Produktionskette bis zum Verteilerzentrum die Orte sowie die dazugehörigen Längen und Breiten gerade hinzugeordnet. Dabei werden hier die Werke und das Verteilerzentrum getrennt abgearbeitet.
+In diesem Teilschritt werden allen Schritten in der Produktionskette bis zum Verteilerzentrum die Orte sowie die dazugehörigen Längen- und Breitengrade zugeordnet. Dieser Prozess wird wiederum in zwei Teilschritte aufgeteilt, da diese unabhängig von einander ausgeführt werden können.
+
 
 #### Standort der Werke
-Zunächst werden die Dateien geladen, welche die Informationen der verschiedenen Werke beinhalten.
+
+##### Importieren der Daten
+Zunächst werden die Dateien geladen, welche die Informationen der verschiedenen Werke beinhalten. Da in den Tier2-Werken die Bestandteile hergestellt werden, in den Tier1-Werken die Komponenten aus den Bestandteilen hergestellt werden und in den OEM-Werken die Fahrzeuge aus den Komponenten müssen alle drei Dateien importiert werden.
 ```{r message=FALSE, warning=FALSE}
-# Deklarierung der Pfade
+# Deklarierung der Pfade um die Position der Dateien zu definieren
 path_Werke_OEM <- file.path(getwd(), "Data", "Geodaten", "OEM_Werke_2017-07-04_TrR.csv")
 path_Werke_Tier1 <- file.path(getwd(), "Data", "Geodaten", "Tier1_Werke_2017-07-11_v1.2_TrR.csv")
 path_Werke_Tier2 <- file.path(getwd(), "Data", "Geodaten", "Tier2_Werke_2017-07-11_v1.2_TrR.csv")
@@ -415,20 +422,24 @@ OEM_Werke <- read_delim(path_Werke_OEM, ";", col_names = TRUE,locale = locale(en
 Tier1_Werke <- read_delim(path_Werke_Tier1, ";", col_names = TRUE, locale = locale(encoding = "ISO-8859-1"))
 Tier2_Werke <- read_delim(path_Werke_Tier2, ";", col_names = TRUE, locale = locale(encoding = "ISO-8859-1"))
 ```
+
+##### Datenaufbereitung
 Zur weiteren Verwendung werden diese Data Frames erstmal betrachtet.
 ```{r warning=FALSE}
-summary(OEM_Werke)
-summary(Tier1_Werke)
-summary(Tier2_Werke)
+# Zeigt die Struktur der Data Frames an um einen Überblick zu erhalten
+# give.attr wird auf FALSE gesetzt damit die Attribute, welche nicht benötigt werden, nicht angezeigt werden
+str(OEM_Werke, give.attr = FALSE)
+str(Tier1_Werke, give.attr = FALSE)
+str(Tier2_Werke, give.attr = FALSE)
 ```
-Während das Data Frame `OEM_Werke` sauber ist, gibt es bei den Data Frames `Tier1_Werke` leere Zeilen und bei `Tier2_Werke` einige komplett leere Spalten. Dies muss vor der weiteren Bearbeitung zuerst bereinigt werden. Dafür werden zunächst die Spaltennamen geändert, damit die Umlaute entfernt werden und die Daten sinnvoll gesäubert werden können. Zudem treten in manchen Spaltennamen unnötige Leerzeichen auf. Diese werden entfernt, um später die drei Data Frames zu einem zusammenzufügen. Außerdem handelt es sich bei den Einträgen der Spalte *Werk* des Data Frames `OEM_Werke` um *character* und nicht *numerics*, da sich vor der Zahl jeweils noch der Buchstabe "O" befindet. Damit sich die Data Frames später zusammenfügen lassen, müssen die Spalten denselben Variablentypen besitzen, weshalb hier der Buchstabe "O" aus den Einträgen entfernt wird und in den anderen beiden Data Frames der Spalteninhalt zu *character* umgewandelt wird. Die Wahl dieses Lösungsansatzes hat einen weiteren Grund, da das "O" auch nicht in der Werknummer innerhalb der `Fahrzeug-ID` auftritt und die Fahrzeug-ID als *character* gespeichert ist. Zudem ist es für den *Tidy*-Prozess sinnvoll die Spalte `PLZ` in allen drei Data Frames als *numeric* zu speicher. Aufgrund der Tatsache das es sich hier um 3 Data Frames mit unterschiedlichen Problemen handelt wird der *Tidy*-Prozess diesmal nicht als Funktion implementiert.
+Es wird direkt auffällig das beim Data Frame `Tier2_Werke` einige komplett leere Spalten existieren. Diese müssen vor der weiteren Bearbeitung zuerst bereinigt werden. Dafür werden zunächst die Spaltennamen geändert, damit die Umlaute entfernt werden und die Daten sinnvoll gesäubert werden können. Zudem treten in manchen Spaltennamen unnötige Leerzeichen auf. Diese werden entfernt, um später die drei Data Frames zu einem zusammenzufügen. Außerdem handelt es sich bei den Einträgen der Spalte *Werk* des Data Frames `OEM_Werke` um *character* und nicht *numerics*, da sich vor der Zahl jeweils noch der Buchstabe "O" befindet. Damit sich die Data Frames später zusammenfügen lassen, müssen die Spalten denselben Variablentypen besitzen, weshalb hier der Buchstabe "O" aus den Einträgen entfernt wird und in den anderen beiden Data Frames der Spalteninhalt zu *character* umgewandelt wird. Die Wahl dieses Lösungsansatzes hat einen weiteren Grund, da das "O" auch nicht in der Werknummer innerhalb der `Fahrzeug-ID` auftritt und die Fahrzeug-ID als *character* gespeichert ist. Zudem ist es für den *Tidy*-Prozess sinnvoll die Spalte `PLZ` in allen drei Data Frames als *numeric* zu speicher. Aufgrund der Tatsache das es sich hier um 3 Data Frames mit unterschiedlichen Problemen handelt wird der *Tidy*-Prozess diesmal nicht als Funktion implementiert.
 ```{r message=FALSE, warning=FALSE}
 # Entfernt den Umlaut aus dem Spaltennamen, indem ein neuer zugewiesen wird
 colnames(Tier1_Werke)[5] <- "Laengengrad"
 colnames(Tier2_Werke)[5] <- "Laengengrad"
 colnames(OEM_Werke)[5] <- "Laengengrad"
 
-# Entfernt Leerzeichen aus den Spaltennamen
+# Entfernt Leerzeichen aus den Spaltennamen, damit diese in allen drei Data Frames identisch sind
 colnames(Tier1_Werke) <- gsub(" ", "", colnames(Tier1_Werke))
 colnames(Tier2_Werke) <- gsub(" ", "", colnames(Tier2_Werke))
 colnames(OEM_Werke) <- gsub(" ", "", colnames(OEM_Werke))
@@ -463,7 +474,7 @@ Tier2_Werke <- Tier2_Werke %>%
 OEM_Werke <- OEM_Werke %>%
   filter(!is.na(Werk) & (!is.na(PLZ) | !is.na(ORT) | (!is.na(Breitengrad) & !is.na(Breitengrad))))
 
-# Betrachte die Data Frames erneut
+# Betrachte die Data Frames erneut, diesmal mit summary für Spalten mit dem Typ numeric die Anzahl an NA angibt
 summary(OEM_Werke)
 summary(Tier1_Werke)
 summary(Tier2_Werke)
@@ -479,38 +490,46 @@ if (anyNA(Tier1_Werke$ORT)) print("In der Spalte ORT im Data Frame Tier1_Werke g
 # Überprüfe ob in der ORT Spalte in Tier2_Werke ein NA ist
 if (anyNA(Tier2_Werke$ORT)) print("In der Spalte ORT im Data Frame Tier2_Werke gibt es mind. ein NA") else print("In der Spalte ORT im Data Frame Tier2_Werke gibt es kein NA")
 ```
-Damit müssen keine Daten nachträglich ergänzt werden und dei Analyse kann fortgesetzt werden. Als nächstes wird die Spalte `PLZ` entfernt da diese nicht mehr benötigt wird und die drei Data Frames werden zu einem zusammengefasst.
+Damit müssen keine Daten nachträglich ergänzt werden und es kann beinah die Erstellung des finalen Datensatzes fortgesetzt werden. Allerdings wird noch die Spalte `PLZ` entfernt, da diese nicht mehr benötigt wird und damit später nicht entfernt werden müssen, sowie die Einträge der Spalte `ORT` um diese einheitlich zu machen. Außerdem ist der die Werksnummer im Data Frame `Fahrzeuge` als *charachter* vorhanden. Daher muss die Spalte Werk hier noch in *character* umgewandelt werden damit die Spalten kompatible sind.
+
 ```{r warning=FALSE, message=FALSE}
 # Die Spalte PLZ entfernen
 Tier1_Werke$PLZ <- NULL
 Tier2_Werke$PLZ <- NULL
 OEM_Werke$PLZ <- NULL
 
-# Zusammenfügen der Data Frames zu einem einzigen und Ortsnamen einheitlich machen
-Werke <- union(Tier1_Werke, Tier2_Werke)
-Werke <- union(Werke, OEM_Werke)
-Werke$ORT <- toupper(Werke$ORT)
-Werke$Werk <- as.character(Werke$Werk)
+# Ortsnamen werden nur mit Großbuchstaben geschrieben, damit es im finalen Datensatz einheitlich ist.
+Tier1_Werke$ORT <- toupper(Tier1_Werke$ORT)
+Tier2_Werke$ORT <- toupper(Tier2_Werke$ORT)
+OEM_Werke$ORT <- toupper(OEM_Werke$ORT)
+
+# Umwandlung in character für kompatibilität
+Tier1_Werke$Werk <- as.character(Tier1_Werke$Werk)
+Tier2_Werke$Werk <- as.character(Tier2_Werke$Werk)
+OEM_Werke$Werk <- as.character(OEM_Werke$Werk)
 ```
-```{r message=FALSE, warning=FALSE, include=FALSE}
-# Leert Speicher, da diese Data Frames nicht mehr benötigt werden
-Tier1_Werke <- NULL
-Tier2_Werke <- NULL
-OEM_Werke <- NULL
-```
-Damit ist der Datensatz zur weiteren Benutzung bereit. Jetzt werden die Informationen aus dem Data Frame `Werke` den jeweiligen Fahrzeugen, Komponenten und Bestandteilen zugeordnet. Dafür müssen zuerst die IDs in ihre Bestandteile aufgeteilt werden. Dafür wird folgende Funktion implementiert und auf alle IDs angewendet.
+Damit sind die drei Datensätze aufbereitet und es lässt sich weiter am finalten Datensatz arbeiten.
+
+
+##### Vierter Schritt zum erstellen des finalen Datensatzes
+Jetzt werden die Informationen aus dem Data Frame `Werke` den jeweiligen Fahrzeugen, Komponenten und Bestandteilen zugeordnet. Dafür müssen zuerst die IDs in ihre Bestandteile aufgeteilt werden. Dafür wird folgende Funktion implementiert und auf alle IDs angewendet.
 ```{r warning=FALSE, message=FALSE}
-get_Werk <- function(x, y, z) {
-  # Erstellt die neuen Spaltennamen
+# Diese Funktion spaltet die ID in der jeweiligen Spalte auf um das Werk in welchem das Bauteil oder Fahrzeug produziert wurde zu extrahieren.
+# Die Option die aufgetrennte Spalte zu behalten wird übergeben da die Fahrzeug-ID für den finalen Daten satz erhalten bleiben muss
+get_Werk <- function(df, collum, z) {
+  # Erstellt die neuen Spaltennamen für die Spalten welche bei der Auftrennung entstehen
   spalten <- c("Bauteil", "Hersteller", "Werk", "Serie")
-  neue_spalten <- paste0(y, "_", spalten)
+  neue_spalten <- paste0(collum, "_", spalten)
   
-  # Trennt die übergebene Spalte y in die neuen Spalten auf; z = TRUE führt dazu, dass y entfernt wird
-  x <- x %>%
-    separate(y, sep = "-", into = neue_spalten, remove = z) %>%
-    # Entfernt Bauteil, Hersteller & Serie
+  # Trennt die übergebene Spalte y in die neuen Spalten auf um das Werk zu erhalten
+  # z = TRUE führt dazu, dass y entfernt wird
+  df <- df %>%
+    separate(collum, sep = "-", into = neue_spalten, remove = z) %>%
+    # Entfernt Bauteil, Hersteller & Serie da diese Informationen nicht benötigt werden
     select(-all_of(neue_spalten[c(1, 2, 4)]))  
-  return(x)
+  
+  # Ein letzter Aufruf damit das Data Frame zurückgegeben wird
+  df
 }
 
 # Wendet die Funktion get_Werk() auf alle IDs in Fahrzeuge an
@@ -523,31 +542,36 @@ Fahrzeuge <- get_Werk(Fahrzeuge, "T4_Motor", TRUE)
 Fahrzeuge <- get_Werk(Fahrzeuge, "T1_Schaltung", TRUE)
 Fahrzeuge <- get_Werk(Fahrzeuge, "T2_Schaltung", TRUE)
 Fahrzeuge <- get_Werk(Fahrzeuge, "T3_Schaltung", TRUE)
+
+# Damit die Spalte ID_Fahrzeuge erhaltenbleibt wird hier für die Variable z der Wert FALSE übergeben
 Fahrzeuge <- get_Werk(Fahrzeuge, "ID_Fahrzeug", FALSE)
 ```
-Anschließend, da dies für jedes Teil des Fahrzeugs sowie für das Fahrzeug selbst geschehen muss, wird folgende Funktion implementiert, die dann auf jede ID innerhalb von `Fahrzeuge` angewendet wird.
+Anschließend kann die Information in welchem Ort das Werk, welches das gewisse Bauteil bzw. Fahrzeug produziert hat, inklusive Breiten- und Längengrad zugeordnet werden. Da dieser Vorgang für jede Spalte im Data Frame `Fahrzeuge`, mit Ausnahme der Fahrzeug-ID, geschehen muss wird dafür eine Funktion implementiert:
 ```{r warning=FALSE}
-get_coords <- function(x, y, z){
-  # Erstellt neue Spaltennamen und weist diese dem Data Frame y (Werke) zu. Die Namen sind abhängig von der ID z, die übergeben wird
-  neue_spalten <- c(paste0(z, "_ORT"), z , paste0(z, "_Breitengrad"), paste0(z, "_Laengengrad"))
-  colnames(y) <- neue_spalten
-  # Fügt die jeweiligen Ortsnamen-, Breitengrad- und Längengradeinträge dem Data Frame Fahrzeuge hinzu.
-  x <- x %>%
-    left_join(y, by = z)
-  return(x)
+get_coords <- function(df, Werk_df, collum){
+  # Erstellt neue Spaltennamen und weist diese dem Data Frame Werk_df zu. Die Namen sind abhängig von der Objekt in collum, die übergeben wird
+  neue_spalten <- c(paste0(collum, "_ORT"), collum , paste0(collum, "_Breitengrad"), paste0(collum, "_Laengengrad"))
+  colnames(Werk_df) <- neue_spalten
+  
+  # Fügt die jeweiligen Ortsnamen-, Breitengrad- und Längengrad-Einträge dem Data Frame Fahrzeuge hinzu, damit diese in der Auswertung der Daten verwendet werden können
+  df <- df %>%
+    left_join(Werk_df, by = collum)
+  
+  # Ein letzter Aufruf damit das Data Frame zurückgegeben wird
+  df
 }
 
 # Wendet die Funktion get_coords() auf alle Werke in Fahrzeuge an
-Fahrzeuge <- get_coords(Fahrzeuge, Werke, "ID_Fahrzeug_Werk")
-Fahrzeuge <- get_coords(Fahrzeuge, Werke, "ID_Schaltung_Werk")
-Fahrzeuge <- get_coords(Fahrzeuge, Werke, "ID_Motor_Werk")
-Fahrzeuge <- get_coords(Fahrzeuge, Werke, "T1_Motor_Werk")
-Fahrzeuge <- get_coords(Fahrzeuge, Werke, "T2_Motor_Werk")
-Fahrzeuge <- get_coords(Fahrzeuge, Werke, "T3_Motor_Werk")
-Fahrzeuge <- get_coords(Fahrzeuge, Werke, "T4_Motor_Werk")
-Fahrzeuge <- get_coords(Fahrzeuge, Werke, "T1_Schaltung_Werk")
-Fahrzeuge <- get_coords(Fahrzeuge, Werke, "T2_Schaltung_Werk")
-Fahrzeuge <- get_coords(Fahrzeuge, Werke, "T3_Schaltung_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, OEM_Werke, "ID_Fahrzeug_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, Tier1_Werke, "ID_Schaltung_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, Tier1_Werke, "ID_Motor_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, Tier2_Werke, "T1_Motor_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, Tier2_Werke, "T2_Motor_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, Tier2_Werke, "T3_Motor_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, Tier2_Werke, "T4_Motor_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, Tier2_Werke, "T1_Schaltung_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, Tier2_Werke, "T2_Schaltung_Werk")
+Fahrzeuge <- get_coords(Fahrzeuge, Tier2_Werke, "T3_Schaltung_Werk")
 
 # Entfernt die 'Werk' Spalten, die nicht mehr benötigt werden
 Fahrzeuge$ID_Fahrzeug_Werk <- NULL
@@ -561,33 +585,84 @@ Fahrzeuge$T1_Schaltung_Werk <- NULL
 Fahrzeuge$T2_Schaltung_Werk <- NULL
 Fahrzeuge$T3_Schaltung_Werk <- NULL
 
-# Entfernt das Data Frame da es nicht mehr benötigt wird
-Werke <- NULL
+# Entfernt die drei Data Frames da diese nicht mehr benötigt werden
+OEM_Werke <- NULL
+Tier2_Werke <- NULL
+Tier1_Werke <-NULL
 ```
+Es sind jetzt alle benötigten geographischen Informationen der Werke welche benötigt werden vorhanden. Die einzigen grundlegenden Daten welche jetzt noch fehlen ist die Information der Verteilerzentren.
+
 
 #### Standort der Verteilerzentren
-Nachdem die Standorte der Werke in das Data Frame `Fahrzeuge` eingetragen wurden, müssen nun noch die Verteilerzentren zugewiesen werden. Dafür werden zunächst die Daten der Zulassung und die Gemeinde Daten geladen.
+
+##### Importieren der Daten
+Zu Beginn werden die Daten der Zulassung und die Gemeinde Daten geladen. Zudem wird eine Excel-Datei mit dem Namen ["Liste-der-PLZ-in-Excel-Karte-Deutschland-Postleitzahlen"](https://excel-karte.de/wp-content/uploads/2016/12/Liste-der-PLZ-in-Excel-Karte-Deutschland-Postleitzahlen.xlsx) geladen, welche Später verwendet wird um zu bestimmen in welchem Bundesland das Fahrzeug zugelassen wurde. Diese liegt im Ordner `Additional_Files` und wird von dort Importiert.
 ```{r warning=FALSE, message=FALSE}
-# Deklariere Pfade
+# Deklarierung der Pfade um die Position der Dateien zu definieren
 path_Zulassung <- file.path(getwd(), "Data", "Zulassungen", "Zulassungen_alle_Fahrzeuge.csv")
 path_Gemeinden <- file.path(getwd(), "Data", "Geodaten", "Geodaten_Gemeinden_v1.2_2017-08-22_TrR.csv")
+path_PLZ_Bundeslaender <- file.path(getwd(), "Additional_Files", "Liste-der-PLZ-in-Excel-Karte-Deutschland-Postleitzahlen.xlsx")
 
 # Lade Datensatze in ihr eigenes Data Frame
+# Im Datensatz Gemeinden wird ein "," als Dezmalzeichen verwendet statt einem "."
+# Durch die Angabe in local wird beim Laden des Datensatzes das Dezimalzeichen zu "." umgewandelt
 Zulassungen <- read_delim(path_Zulassung, ";", col_names = TRUE)
 Gemeinden <- read_delim(path_Gemeinden, ";", col_names = TRUE, locale = locale(decimal_mark = ","))
+# Da es sich hier um eine Excel-Datei wird eine Funktion explizit zum Laden von Excel-Dateien verwendet.
+PLZ_Bundeslaender <- read_excel(path_PLZ_Bundeslaender)
 ```
-Dann wird zuerst über das Data Frame `Zulassungen` und die `Fahrzeug_ID` den Fahrzeugen die Gemeinde zugewiesen.
-```{r warning=FALSE}
+
+##### Datenaufbereitung
+Zu Beginn findet eine kurze Betrachtung der Data Frames statt.
+```{r}
+# Betrachte die Struktur der geladenen Datei
+str(Zulassungen, give.attr = FALSE)
+str(Gemeinden, give.attr = FALSE)
+str(PLZ_Bundeslaender, give.attr = FALSE)
+```
+
+Als erstes werden alle Daten aus diesen Data Frames entfernt, welche nicht verwendet werden können. Im Falle der Zulassungen sind das die Zeilen, welche die `IDNummer` oder die `Gemeinden` nicht beinahltet. Diese beiden Informationen sind für die Aufbereitung Notwendig und können nicht ersetzt werden. Die anderen beiden Spalten sind für diesen Prozess irrelevant. Im Data Frame `Gemeinden` werden die Spalten `Gemeinde` und `Postleitzahl` benötigt und vom Data Frame `PLZ_Bundeslaender` werden die Spalten `PLZ` und `Bundesland` benötigt. Zunächst werden alle unnötigen Spalten entfernt.
+```{r warning = FALSE}
+# Entferne alle unnötigen Spalten der drei Data Frames um Übersicht zu schaffen und Speicher freizugeben
+Zulassungen$Zulassung <- NULL
+Zulassungen$...1 <- NULL
+Gemeinden$X <- NULL
+Gemeinden$...1 <- NULL
+Gemeinden$Laengengrad <- NULL
+Gemeinden$Breitengrad <- NULL
+PLZ_Bundeslaender$Kreis <- NULL
+PLZ_Bundeslaender$Typ <- NULL
+```
+Und anschließend alle Daten welche sich nicht auswerten lassen.
+```{r warning = FALSE}
+# Entferne alle nicht auswertbaren Daten aus dem Data Frame Zulassungen
+Zulassungen <- Zulassungen %>%
+  filter(!is.na(IDNummer) & !is.na(Gemeinden))
+
+# Entferne alle nicht auswertbaren Daten aus dem Data Frame Gemeinden
+Gemeinden <- Gemeinden %>%
+  filter(!is.na(Gemeinde) & !is.na(Postleitzahl))
+
+# Entferne alle nicht auswertbaren Daten aus dem Data Frame PLZ_Bundeslaender
+PLZ_Bundeslaender <- PLZ_Bundeslaender %>%
+  filter(!is.na(Bundesland) & !is.na(PLZ))
+```
+Damit sind die Datensätze aufbereitet und können verwendet werden um den Finalen Datensatz zu erstellen.
+
+
+##### Fünfter Schritt zum erstellen des finalen Datensatzes
+Zuerst wird über das Data Frame `Zulassungen` und die `Fahrzeug_ID` den Fahrzeugen die Gemeinde zugewiesen.
+```{r warning = FALSE}
 # Zulassungsorte werden hinzugefügt
 Fahrzeuge <- Fahrzeuge %>%
   left_join(Zulassungen, by = c("ID_Fahrzeug" = "IDNummer"))
 
-# Nicht benötigte Spalten werden entfernt
-Fahrzeuge$...1 <- NULL
-Fahrzeuge$Zulassung <- NULL
+# Entferne Daten welche nicht weiter ausgewertet können
+Fahrzeuge <- Fahrzeuge %>%
+  filter(!is.na(Gemeinden))
 ```
-Nachdem nun die Ortsnamen vorhanden sind, wird mit dem Data Frame `Gemeinden` die jeweilige Längen- und Breitengrade zugewiesen. Dies wird getan um anschließend das zuständige Verteilerzentrum zu bestimmen.
-```{r warning=FALSE, message=FALSE}
+Nachdem nun die Ortsnamen vorhanden sind, wird mit dem Data Frame `Gemeinden` die jeweilige Postleitzahl zugewiesen. Dies wird getan um anschließend das Bundesland und damit auch den Standort des Verteilerzentrum zu bestimmen.
+```{r warning = FALSE, message = FALSE}
 # PLZ der Zulassungsorte werden hinzugefügt
 Fahrzeuge <- Fahrzeuge %>%
   left_join(Gemeinden, by = c("Gemeinden" = "Gemeinde"))
@@ -607,11 +682,23 @@ Fahrzeuge <- rename(Fahrzeuge, PLZ_Zulassung = Postleitzahl)
 Zulassungen <- NULL
 Gemeinden <- NULL
 
-# Filtere alle Fahrzeuge deren Zulassungsgemeinde nicht im Data Frame Gemeinden vorkommt
+# Filtere alle Fahrzeuge deren Zulassungsgemeinde nicht im Data Frame Gemeinden vorkommt und damit nicht weiter ausgewertet werden können
 Fahrzeuge <- Fahrzeuge %>%
   filter(!is.na(PLZ_Zulassung))
 ```
-Das Verteilerzentrum, von welchem aus das Fahrzeug an den Kunden geliefert wird befindet sich bekannterweise in einer der Landeshauptstädten. Genau genommen in der Landeshauptstadt des Bundeslandes in welchem das Fahrzeug zugelassen wurde.. Um die korrekte Landeshauptstadt zu bestimmen, benötigen wir zunächst das Data Frame was die Informationen der Verteilerzentren beinhaltet.
+Das Verteilerzentrum, von welchem aus das Fahrzeug an den Kunden geliefert wird, befindet sich bekannterweise in einer der Landeshauptstädten. Genau genommen in der Landeshauptstadt des Bundeslandes in welchem das Fahrzeug zugelassen wurde. Daher wird jetzt mithilfe des Data Frame `PLZ_Bundeslaender` über die Postleitzahlen die Bundesländer zugewiesen werden.
+```{r warning = FALSE}
+# Typzuweisung da beide Spalten in beiden Data Frames kompatibel sind.
+PLZ_Bundeslaender$PLZ <- as.double(PLZ_Bundeslaender$PLZ)
+
+# Weise den Fahrzeugen das Bundesland zu in welchem sie zugelassen wurden und in welchem ihr Verteilerzentrum steht.
+Fahrzeuge <- Fahrzeuge %>%
+  left_join(PLZ_Bundeslaender, by = c("PLZ_Zulassung" = "PLZ"))
+
+# Die Spalte PLZ wird nicht länger benötigt und wird daher entfernt
+Fahrzeuge$PLZ_Zulassung <- NULL
+```
+Nun ist bekammt in welchem Bundeland das Fahrzeug zugelassen wurde und damit auch über welches Verteilerzentrum es verkauft wurde. Um die korrekte Landeshauptstadt zu bestimmen, benötigen wird allerdings zunächst das Data Frame, welches die Informationen der Verteilerzentren beinhaltet, benötigt.
 ```{r warning=FALSE, message=FALSE}
 # Definiere die Spalten des neuen Data Frames
 Bundesland <- c("Baden-Württemberg", "Bayern", "Berlin", "Brandenburg", "Bremen", "Hamburg", "Hessen", "Mecklenburg-Vorpommern", "Niedersachsen", "Nordrhein-Westfalen", "Rheinland-Pfalz", "Saarland", "Sachsen", "Sachsen-Anhalt", "Schleswig-Holstein", "Thüringen")
@@ -619,59 +706,27 @@ Landeshauptstadt <- c("Stuttgart", "München", "Berlin", "Potzdam", "Bremen", "H
 Breitengrad_Landeshauptstadt <- c(48.77583158477472, 48.13472206859464, 52.52051947074332, 52.391189865333885, 53.07951432531723, 53.55315611224365, 50.077741516458964, 53.63495268897543, 52.375446085617185, 51.218989629792084, 49.99229307355018, 49.23726567094803, 51.05069746644963, 52.111602352503844, 54.32396850281631, 50.985885061128855)
 Laengengrad_Landeshauptstadt <- c(9.182945752807525, 11.575135845604134, 13.402751162366114, 13.064134216492919, 8.807689120008863, 9.999911552513826, 8.236678303273848, 11.394639459167713, 9.717867446131041, 6.789622783129996, 8.251454863053482, 7.000045648752701, 13.745117803668132, 11.605099388980966, 10.124301788351996, 11.02836768603545)
 
-# Erzuge das Data Frame
+# Erzeuge das Data Frame
 Verteilerzentren <- data.frame(Bundesland, Landeshauptstadt, Breitengrad_Landeshauptstadt, Laengengrad_Landeshauptstadt)
 ```
 Diese Data Frame wird erstellt und nicht importiert das diese Daten in dem gegebenen Datensatz nicht vorhanden sind. Die Zuteilung der Landeshauptstädte an die Bundesländer ist unter Verwendung von Allgemeinwissen erfolgt. Die dazugehörigen Breiten- und Längengrade wurden, wie sie im Data Frame vorliegen, *Google Maps* entnommen.
-Mit diesem Data Frame können den Fahrzeugen über das Bundesland ihrer Zulassung das jeweilige Verteilerzentrum zugeordnet werden. Allerdings ist aktuell nur die Information vorhanden in welcher Postleitzahl das Fahrzeug zugelassen wurde, und nicht in welchem Bundesland. Daher muss das Bundesland in welchem das Fahrzeug zugelassen wurde, über die Postleitzahl der Zulassungsgemeinde zugeordnet werden. Dafür wird eine [Excel-Datei mit dem Namen "Liste-der-PLZ-in-Excel-Karte-Deutschland-Postleitzahlen"](https://excel-karte.de/wp-content/uploads/2016/12/Liste-der-PLZ-in-Excel-Karte-Deutschland-Postleitzahlen.xlsx) verwendet. Diese liegt im Ordner `Additional_Files` und wird von dort Importiert.
+Mit diesem Data Frame können den Fahrzeugen über das Bundesland ihrer Zulassung das jeweilige Verteilerzentrum zugeordnet werden. 
 ```{r warning=FALSE}
-# Deklariere den Pfad zur Excel-Datei
-path_PLZ_Bundeslaender <- file.path(getwd(), "Additional_Files", "Liste-der-PLZ-in-Excel-Karte-Deutschland-Postleitzahlen.xlsx")
-
-# Lade die Excel-Datei als Dataframe
-PLZ_Bundeslaender <- read_excel(path_PLZ_Bundeslaender)
-
-# Betrachte die Struktur der geladenen Datei
-str(PLZ_Bundeslaender)
-```
-Erkennbar sind die Spaltnamen sowie zu mindestens die ersten beiden Zeilen nicht in einem nicht verwendbaren Zustand. Daher wird dem Data Frame `PLZ_Bundeslaender` zuerst neue Spaltennamen zugewiesen und anschließend alle Zeilen entfernt, in welchem mindestens ein Eintrag fehlt, da diese nicht verwendet werden können.
-```{r warning=FALSE}
-# Zuweisung der neuen Spaltennamen
-PLZ_Bundeslaender$Kreis <- NULL
-PLZ_Bundeslaender$Typ <- NULL
-#new_col_names_Excel <- c("PLZ", "Bundesland")
-#colnames(PLZ_Bundeslaender) <- new_col_names_Excel
-
-
-# Typzuweisung da beide Spalten in beiden Data Frames kompatibel sind.
-PLZ_Bundeslaender$PLZ <- as.double(PLZ_Bundeslaender$PLZ)
-
-# Entfernen der Zeilen in welchen Informationen fehlen
-PLZ_Bundeslaender <- PLZ_Bundeslaender %>%
-  filter(!is.na(PLZ) & !is.na(Bundesland))
-```
-Jetzt ist das Data Frame `PLZ_Bundeslaender` in einem verwendbaren Zustand und kann verwendet werden um zu bestimmen in welchem Bundesland das Fahrzeug zugelassen wurde.
-```{r warning=FALSE}
-# Weise den Fahrzeugen das Bundesland zu in welchem sie zugelassen wurden und in welchem ihr Verteilerzentrum steht.
-Fahrzeuge <- Fahrzeuge %>%
-  left_join(PLZ_Bundeslaender, by = c("PLZ_Zulassung" = "PLZ"))
-```
-Nachdem die Zuweisung des Bundeslandes stattgefunden hat, kann nun auch die Position des Verteilerzentrum dem Fahrzeug zugewiesen werden.
-```{r warning=FALSE}
-# Nicht benötigte Spalte werden entfernt
-Fahrzeuge$PLZ <- NULL
-
-# Der Typ dieser Spalte wird geändert damit diese Spalte in Fahrzeuge und Verteilerzentren, denselben Typ hat
-#Fahrzeuge$Zentrum_ID <- as.double(Fahrzeuge$Zentrum_ID)
-
 # Fügt die Spalten aus Verteilerzentren dem Dataframe Fahrzeuge hinzu
 Fahrzeuge <- Fahrzeuge %>%
   left_join(Verteilerzentren, by = "Bundesland")
 
 #Entferne nicht benötigte Spalte
 Fahrzeuge$Bundesland <- NULL
+
+# Entferne alle nicht mehr benötigten Data Frames welche
+PLZ_Bundeslaender <- NULL
+Verteilerzentren <- NULL
 ```
-Anschließend wird damit die Distanz von den Tier1-Werken, in welchen die Komponentenbestandteile produziert werden, zu den Tier2-Werke, in welchen die Komponenten produziert werden, die Distanz von den Tier2-Werken zu den OEM-Werken, in welchen die Fahrzeuge produziert werden und die Distanz von den OEM-Werken zu den Verteilerzentren berechnet.
+Damit befinden sich nun alle Standorte der Werke und der Verteilerzentren für jedes Fahrzeug im Data Frame `Fahrzeuge` und der Datensatz ist fast fertiggestellt. 
+
+### Erstellen des finalen Datensatzes
+Als vorletzter Schritt werden die Distanzen von den Tier2-Werken, in welchen die Komponentenbestandteile produziert werden, zu den Tier1-Werke, in welchen die Komponenten produziert werden, die Distanz von den Tier1-Werken zu den OEM-Werken, in welchen die Fahrzeuge produziert werden und die Distanz von den OEM-Werken zu den Verteilerzentren berechnet.
 ```{r warning=FALSE}
 Fahrzeuge <- Fahrzeuge %>%
   # Fügt folgende Spalten dem Data Frame Fahrzeuge hinzu

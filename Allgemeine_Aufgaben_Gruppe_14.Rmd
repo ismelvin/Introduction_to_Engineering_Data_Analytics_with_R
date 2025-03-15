@@ -1,14 +1,16 @@
 ---
 title: "Allgemeine_Aufgaben_Gruppe_14"
-author: "Leon Fruithof, Jordan Cedric Burdack, Yannic Gil Paeck, Gani Ipek, Diyap Büyükasik"
-date: "2025-01-31"
+author: "Jordan Cedric Burdack, Diyap Büyükasik, Leon Fruithof, Gani Ipek, Yannic Gil Paeck"
+date: "2025-03-17"
 output: html_document
 ---
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 ```
-Bevor jegliche Beantwortung von Fragen erfolgt, werden die notwendigen Pakete `tidyverse` und `plotly` geladen, und zwar nach dem gleichen Prinzip wie in der Case Study.
+#### Vorbereitung von Paketen
+
+Bevor jegliche Beantwortung von Fragen erfolgt, werden die notwendigen Pakete `tidyverse` und `plotly` zuerst geladen, und zwar nach dem gleichen Prinzip wie in der Case Study.
 
 ```{r warning = FALSE, message = FALSE}
 # Lädt die erforderlichen Pakete
@@ -19,7 +21,7 @@ library(install.load)
 install_load("tidyverse")
 install_load("plotly")
 ```
-#### 1) Logistik spielt in der Produktentwicklung der Automobilindustrie eine immer größer werdende Rolle. So müssen vom Lieferanten produzierte Teile zunächst zum OEM geliefert werden, bevor sie eingebaut werden können. Was auf den ersten Blick logisch erscheint, sollte für eine professionelle Organisation unbedingt näher analysiert werden. Erstellen Sie deshalb eine Verteilung für den Logistikverzug von Komponente „K7“. Nutzen Sie hierfür das Produktionsdatum aus dem Datensatz “Komponente_K7.csv” und das Wareneingangsdatum aus “Logistikverzug_K7.csv”. Sie können davon ausgehen, dass der Hersteller das Teil am auf den Produktionstag folgenden Werktag an die Logistikabteilung übergibt. Für die Versandvorbereitung wird ein Werktag benötig. Erstellen Sie für die Modellbildung in R einen neuen Datensatz “Logistikverzug”, der die benötigten Informationen aus beiden Datensätzen enthält.
+##### **1) Logistik spielt in der Produktentwicklung der Automobilindustrie eine immer größer werdende Rolle. So müssen vom Lieferanten produzierte Teile zunächst zum OEM geliefert werden, bevor sie eingebaut werden können. Was auf den ersten Blick logisch erscheint, sollte für eine professionelle Organisation unbedingt näher analysiert werden. Erstellen Sie deshalb eine Verteilung für den Logistikverzug von Komponente „K7“. Nutzen Sie hierfür das Produktionsdatum aus dem Datensatz “Komponente_K7.csv” und das Wareneingangsdatum aus “Logistikverzug_K7.csv”. Sie können davon ausgehen, dass der Hersteller das Teil am auf den Produktionstag folgenden Werktag an die Logistikabteilung übergibt. Für die Versandvorbereitung wird ein Werktag benötig. Erstellen Sie für die Modellbildung in R einen neuen Datensatz “Logistikverzug”, der die benötigten Informationen aus beiden Datensätzen enthält.**
 
 Zur Beantwortung der ersten Teilaufgabe werden vorerst die benötigten Daten aufbereitet. Diese werden also demnächst importiert, wofür zuerst die Pfade deklariert werden.
 ```{r warning=FALSE, message=FALSE}
@@ -29,125 +31,84 @@ path_Logistikverzug_K7 <- file.path(getwd(), "Data", "Logistikverzug", "Logistik
 ```
 Die Dateien werden zunächst in Data Frames eingelesen, wobei die Indexspalte entfernt wird.
 ```{r warning=FALSE, message=FALSE}
-DF_Komponente_K7 <- read_csv2(
+Komponente_K7 <- read_csv2(
   path_Komponente_K7,
   col_names = c("N", "IDNummer", "Produktionsdatum", "Herstellernummer", "Werksnummer", "Fehlerhaft"), 
   skip = 1       # Spaltennamen werden übersprungen
   )
-DF_Komponente_K7$N <- NULL    # Spalte, die die Zeilen zählt, wird gelöscht
-DF_Logistikverzug_K7 <- read_csv2(
+Komponente_K7$N <- NULL    # Indexspalte wird gelöscht
+Logistikverzug_K7 <- read_csv2(
   path_Logistikverzug_K7,
   col_names = c("N", "IDNummer", "Wareneingang", "Herstellernummer", "Werksnummer", "Fehlerhaft"),
   skip = 1
   )
-DF_Logistikverzug_K7$N <- NULL
+Logistikverzug_K7$N <- NULL
 ```
-Die Struktur dessen wird untersucht.
+Die Struktur deren wird untersucht.
 ```{r warning=FALSE, message=FALSE}
-str(DF_Komponente_K7, give.attr = FALSE)
-str(DF_Logistikverzug_K7, give.attr = FALSE)
+str(Komponente_K7, give.attr = FALSE)
+str(Logistikverzug_K7, give.attr = FALSE)
 ```
-Das Datumsformat von `Wareneingang` in `DF_Logistikverzug_K7` ist kein `Date` Objekt, sondern `chr`, sodass dieser konvertiert werden muss. Des Weiteren besitzt der String die Form `"DD-MM-YYYY"`, wohingegen `Produktionsdatum` in `DF_Komponente_K7` von der Form `"YYYY-MM-DD"` ist, sodass dies auch vereinheitlicht werden muss.
+Es fällt auf, dass das Datumsformat von `Wareneingang` in `Logistikverzug_K7` kein `Date` Objekt ist, sondern `chr`, sodass dieser konvertiert werden muss. Des Weiteren besitzt der String die Form `"DD-MM-YYYY"`, wohingegen `Produktionsdatum` in `Komponente_K7` von der Form `"YYYY-MM-DD"` ist, sodass dies auch vereinheitlicht werden muss.
 ```{r warning=FALSE, message=FALSE}
-DF_Logistikverzug_K7 <- DF_Logistikverzug_K7 %>%
+Logistikverzug_K7 <- Logistikverzug_K7 %>%
     mutate(
         Wareneingang = as.Date(Wareneingang, format = "%d.%m.%Y")
     )
 ```
-Als nächstes werden die Data Frames `DF_Logistikverzug_K7` und `DF_Komponente_K7` auf Basis der Spalten `IDNummer`, `Herstellernummer`, `Werksnummer` und `Fehlerhaft` mit einem `inner_join()` zusammengefügt, da diese alle identisch sind.
+Als nächstes werden die Data Frames `Logistikverzug_K7` und `Komponente_K7` auf Basis der Spalten `IDNummer`, `Herstellernummer`, `Werksnummer` und `Fehlerhaft` mit einem `inner_join()` zusammengefügt, da diese alle identisch sind.
 ```{r warning=FALSE, message=FALSE}
-DF_Logistikverzug_Komponente_Merged <- inner_join(
-  DF_Logistikverzug_K7, 
-  DF_Komponente_K7, 
+Komponente_Logistikverzug_K7 <- inner_join(
+  Logistikverzug_K7, 
+  Komponente_K7, 
   by = c("IDNummer", "Herstellernummer", "Werksnummer", "Fehlerhaft")
   )
 ```
 Es wird nun eine Spalte hinzugefügt, die den Logistikverzug des jeweiligen Teils beinhaltet. Um dieser zu berechnen, wird das Produktionsdatum von dem Wareneingangsdatum abgezogen. Es ist aber so, dass die Versandvorbereitung den ganzen Werktag nach dem Produktionstag beansprucht, sodass für die Ermittlung des richtigen Verzugs ein weiterer Tag abgezogen wird. Dieses einfache Vorgehen ist gültig unter der Annahme, dass sowohl der Hersteller als auch die Logistikabteilung, die Lieferservice und der Empfänger die ganze Woche über arbeiten. Diese Tatsache spiegelt sich aber in den Daten wider, z.B. werden viele Teile wie `K7-114-1142-199` an einem Wochenendentag produziert und viele wie `K7-114-1142-186` an einem Wochenendentag geliefert sowie empfangen. Auch die Logistikabteilung, die den Versand am auf den Produktionstag folgenden Werktag vorbereitet, muss über das Wochenende arbeiten. Dies wird unter anderem durch das Teil `K7-114-1142-41` gezeigt, der Freitag, der 14. November 2008 hergestellt wird und bereits Montag, der 17. ankommt. Die Aufbereitung des Versands muss also über das Wochenende stattgefunden haben.
 ```{r warning=FALSE, message=FALSE}
-DF_Logistikverzug_Komponente_Merged <- DF_Logistikverzug_Komponente_Merged  %>% 
+Komponente_Logistikverzug_K7 <- Komponente_Logistikverzug_K7  %>% 
     mutate(
         Logistikverzug = as.numeric(Wareneingang - Produktionsdatum - 1)
     )
 ```
-<!--
-Es wird nun eine Spalte hinzugefügt, die den Logistikverzug des jeweiligen Teils beinhaltet. Um dieser zu berechnen, wird gezählt, wie viele Wochentage es zwischen dem Versanddatum und dem Wareneingangsdatum gibt. Es müssen allerdings bei der Bestimmung des Versanddatums einige Dinge beachtet werden. Es ist nämlich so, dass der Hersteller das Teil am auf den Produktionstag folgenden Werktag an die Logistikabteilung übergibt und die Versandvorbereitung diesen ganzen Werktag beansprucht. Der Versandstag wird also der darauffolgende Werktag. Es müssen also gewisse Fallunterscheidungen getroffen werden, basierend auf welchem Wochentag das Produktionsdatum entspricht und wie mit den Wochenendentagen umgegangen wird, die sich in dem Code deutlich machen (es wird die Fünf-Tage-Woche angenommen).
-```{r warning=FALSE, message=FALSE}
-overlap_test <- function(prod_date, arrival_date){
-  dispatch_date <- case_when(   # case_when vektorisiert den Vorgang
-    weekdays(prod_date) == "Thursday" ~ prod_date + 4,  # Auf Montag gesetzt
-    weekdays(prod_date) == "Friday" ~ prod_date + 4,    # Auf Dienstag gesetzt
-    weekdays(prod_date) == "Saturday" ~ prod_date + 3,  # "                  "
-    TRUE ~ prod_date + 2 # Auf den zwei Tage späteren Versandtag gesetzt
-   )
-  dispatch_date <- as.Date(dispatch_date, origin = "1970-01-01")
-  overlap_vector <- mapply(function(dispatch, arrival) {dispatch > arrival}, dispatch_date, arrival_date)
-  return(overlap_vector)
-}
-overlap_vector <- overlap_test(DF_Logistikverzug_Komponente_Merged$Produktionsdatum, DF_Logistikverzug_Komponente_Merged$Wareneingang)
-length(which(overlap_vector))
-```
-```{r warning=FALSE, message=FALSE}
- # Eine Funktion wird definiert, die die Anzahl an Wochentage zwischen dem Versanddatum und dem areneingangsdatum zählt. Sie arbeitet vektorisiert, sodass sie in mutate aufgerufen werden kann
-shipping_delay <- function(prod_date, arrival_date){
-  dispatch_date <- case_when(   # case_when vektorisiert den Vorgang
-    weekdays(prod_date) == "Thursday" ~ prod_date + 4,  # Auf Montag gesetzt
-    weekdays(prod_date) == "Friday" ~ prod_date + 4,    # Auf Dienstag gesetzt
-    weekdays(prod_date) == "Saturday" ~ prod_date + 3,  # "                  "
-    TRUE ~ prod_date + 2 # Auf den zwei Tage späteren Versandtag gesetzt
-  )
-  dispatch_date <- as.Date(dispatch_date, origin = "1970-01-01")
-  print(head(dispatch_date))
-  
-  count_workdays <- mapply(function(dispatch, arrival) {
-  sum(!weekdays(seq(dispatch, arrival, by = "day")) %in% c("Saturday", "Sunday"))
-  }, dispatch_date, arrival_date)
-  # Berechnet, wie viele Arbeitstage es zwischen den beiden Daten gibt. Alle Daten von dispatch_date bis arrival_date werden als Vektor aufgefasst (seq) und dann ihrem entsprechenden Wochentag zugeordnet (weekdays). Diese Sequenz wird zu einem Booleanvektor durch den Vergleich mit c("Saturday", "Sunday"), sodass die Summation aller Einträge die Anzahl an TRUEs und somit Wochentage zurückgibt. Durch mapply() wird der ganze Vorgang paarweise auf die jeweiligen Einträge der zwei Vektoren angewandt.
-  return(count_workdays)
-}
-
-# Mithilfe von shipping_delay wird der Mutate-Schritt ausgeführt
-DF_Logistikverzug_Komponente_Merged <- DF_Logistikverzug_Komponente_Merged  %>% 
-    mutate(Logistikverzug = shipping_delay(Produktionsdatum, Wareneingang))
-```
--->
 Das endgültige Data Frame hat dann folgende Struktur:
 ```{r warning=FALSE, message=FALSE}
-str(DF_Logistikverzug_Komponente_Merged, give.attr = FALSE)
+str(Komponente_Logistikverzug_K7, give.attr = FALSE)
 ```
 
-##### a. Wie ist der Logistikverzug verteilt? Begründen Sie Ihre Auswahl und stellen Sie Ihre Vorgehensweise kurz dar.
-Um die Verteilung des Logistikverzugs zu analysieren, erstellen wir einen neuen Datensatz namens **„Logistikverzug_Merged“**, indem wir das Produktionsdatum aus der Datei **„Komponente_K7.csv“** und das Warenannahmedatum aus der Datei **„Logistikverzug_K7.csv“** zusammenführen. Wir berechnen den voraussichtlichen Liefertermin, indem wir 1 Arbeitstage zum Produktionsdatum addieren, und ermitteln den Verzug, indem wir ihn mit dem tatsächlichen Warenannahmedatum vergleichen. Nach der Analyse des Datensatzes bestimmen wir, ob der Verzug einer Normalverteilung, einer rechtsschiefen Verteilung oder einer anderen Verteilung folgt. Die meisten logistischen Verspätungen neigen dazu, einer Poisson- oder Gamma-Verteilung zu entsprechen, aber wir werden Visualisierungsmethoden wie Histogramm und QQ-Plot verwenden, um die genaue Verteilung zu bestimmen. Anhand der Ergebnisse der Analyse können wir Empfehlungen für ein besseres Management der Logistikprozesse geben.
+##### **a. Wie ist der Logistikverzug verteilt? Begründen Sie Ihre Auswahl und stellen Sie Ihre Vorgehensweise kurz dar.**
+Um die Verteilung des Logistikverzugs zu analysieren, erstellen wir einen neuen Datensatz `Logistikverzug_Merged`, indem wir das Produktionsdatum aus der Datei `Komponente_K7.csv` und das Warenannahmedatum aus der Datei `Logistikverzug_K7.csv` zusammenführen. Wir berechnen den voraussichtlichen Liefertermin, indem wir 1 Arbeitstage zum Produktionsdatum addieren, und ermitteln den Verzug, indem wir ihn mit dem tatsächlichen Warenannahmedatum vergleichen. Nach der Analyse des Datensatzes bestimmen wir, ob der Verzug einer Normalverteilung, einer rechtsschiefen Verteilung oder einer anderen Verteilung folgt. Die meisten logistischen Verspätungen neigen dazu, einer Poisson- oder Gamma-Verteilung zu entsprechen, aber wir werden Visualisierungsmethoden wie Histogramm und QQ-Plot verwenden, um die genaue Verteilung zu bestimmen. Anhand der Ergebnisse der Analyse können wir Empfehlungen für ein besseres Management der Logistikprozesse geben.
 
-##### b. Wie viel Zeit vergeht mindestens/höchstens zwischen Warenausgang und Wareneingang?
+##### **b. Wie viel Zeit vergeht mindestens/höchstens zwischen Warenausgang und Wareneingang?**
 Um die Minimal- und Maximalwerte zwischen Versand und Wareneingang zu ermitteln, werden die Funktionen `min()` und `max()` auf die Spalte `Logistikverzug` angewendet.
 ```{r message=FALSE, warning=FALSE}
-Mindestverzug <- min(DF_Logistikverzug_Komponente_Merged$Logistikverzug, na.rm = TRUE)
+Mindestverzug <- min(Komponente_Logistikverzug_K7$Logistikverzug, na.rm = TRUE)
 ```
-```{r, echo=TRUE}
+```{r echo=FALSE}
 Mindestverzug
 ```
 ```{r message=FALSE, warning=FALSE}
-Höchstverzug <- max(DF_Logistikverzug_Komponente_Merged$Logistikverzug, na.rm = TRUE)
+Höchstverzug <- max(Komponente_Logistikverzug_K7$Logistikverzug, na.rm = TRUE)
 ```
-```{r, echo=TRUE}
+```{r, echo=FALSE}
 Höchstverzug
 ```
 
-##### c. Bestimmen Sie den Mittelwert des Logistikverzugs.
+##### **c. Bestimmen Sie den Mittelwert des Logistikverzugs.**
 Um die Durchschnittszeit zwischen Versand und Wareneingang zu berechnen, wird die Funktion `mean()` auf `Logistikverzug` angewendet.
 
 ```{r message=FALSE, warning=FALSE}
-Mittelwert <- mean(DF_Logistikverzug_Komponente_Merged$Logistikverzug, na.rm = TRUE)
+Mittelwert <- mean(Komponente_Logistikverzug_K7$Logistikverzug, na.rm = TRUE)
 ```
-```{r, echo=TRUE}
+```{r, echo=FALSE}
 Mittelwert
 ```
 
-##### d. Stellen Sie die Verteilung in geeigneter Weise mit Plotly dar.
+##### **d. Stellen Sie die Verteilung in geeigneter Weise mit Plotly dar.**
 Es wird zur Visualisierung der Verteilung ein Histogramm erstellt. Die x-Achse stellt den Verzug und y-Achse die Häufigkeit dar.
 ```{r message=FALSE, warning=FALSE}
 hist_plot <- plot_ly(
-    data = DF_Logistikverzug_Komponente_Merged,
+    data = Komponente_Logistikverzug_K7,
     x = ~ Logistikverzug,
     type = "histogram"
 ) %>% 
@@ -161,20 +122,19 @@ hist_plot <- plot_ly(
 hist_plot
 ```
 
-#### 2) Warum ist es sinnvoll, die Ihnen bereitgestellten Daten in separaten Dateien abzulegen und nicht alles in einer riesigen Tabelle abzuspeichern (4 Argumente)? Wie nennt sich das zugrunde liegende Datenbankkonzept?
-Das Prinzip nennt sich **Normalisierung** in der relationalen Datenbanktheorie. Es hilft, Redundanzen zu vermeiden, Daten inkonsistenten Zuständen vorzubeugen und die Effizienz bei der Verarbeitung zu verbessern.
+##### **2) Warum ist es sinnvoll, die Ihnen bereitgestellten Daten in separaten Dateien abzulegen und nicht alles in einer riesigen Tabelle abzuspeichern (4 Argumente)? Wie nennt sich das zugrunde liegende Datenbankkonzept?**
+Das Prinzip nennt sich **Normalisierung** in der relationalen Datenbanktheorie. Es hilft, Redundanzen zu vermeiden, Übersichtlichkeit zu fördern, Rechen- und Speicherkapazität zu reduzieren und Fehler bei der Verarbeitung zu minimieren.
 
-* Bessere Datenstruktur und Übersichtlichkeit
-  + Wenn alle Informationen in einer riesigen Tabelle gespeichert wären, würde dies die Lesbarkeit und Handhabung erschweren. Durch die Trennung kann jede Datei auf einen spezifischen Bereich fokussiert bleiben (z. B. Produktion oder Logistik).
-* Effiziente Datenverwaltung und Wartung
-  + Änderungen oder Aktualisierungen (z. B. Logistikverzögerungen) können gezielt in der jeweiligen Datei vorgenommen werden, ohne die gesamte Datenstruktur zu beeinträchtigen. Dies erleichtert die Wartung und reduziert das Risiko von Fehlern.
-* Vermeidung von Redundanzen und Speicherplatzoptimierung
-  + In einer großen Tabelle könnten sich viele Informationen (wie Herstellernummern oder Werksnummern) unnötig oft wiederholen. Durch die Trennung der Daten in verschiedene Dateien wird diese Redundanz minimiert, was Speicherplatz spart und die Datenkonsistenz erhöht.
-* Flexibilität bei der Analyse und Verarbeitung
-  + Unterschiedliche Abteilungen oder Analyseverfahren benötigen oft nur bestimmte Daten. Durch die Trennung können die relevanten Informationen gezielt genutzt werden, ohne dass die gesamte Datenmenge verarbeitet werden muss.
+* Vermeidung von Redundanzen
+  + In einer großen Tabelle könnten sich viele Informationen (wie Herstellernummern oder Werksnummern) unnötig oft wiederholen. Durch die Trennung der Daten in verschiedene Dateien, die dann über eine gewisse gemeinsame ID Nummer aufgreifbar sind, werden diese Redundanzen reduziert, was Speicherplatz spart und die Datenkonsistenz erhöht.
+* Übersichtlichere Datenstruktur für Analyse
+  + Wenn alle Informationen in einer riesigen Tabelle gespeichert wären, würde dies die Lesbarkeit und Handhabung erschweren. Wenn die Daten stattdessen normalisiert werden, kann jede Datei auf einen spezifischen Bereich fokussiert bleiben (z. B. Produktion oder Logistik). Hierdurch können unterschiedliche Abteilungen oder Analyseverfahren, die oft nur bestimmte Daten benötigen, gezielt die relevanten Informationen aus der relevanten Tabelle aussuchen, statt die gesamte Datenmenge für diese zu durchmustern.
+* Weniger anspruchsvolle Rechen- und Speicherkapazität
+  + Weiterhin beansprucht die Analyse einer solchen aufgeteilten Datenmenge auch weniger Speicher bzw. Rechenleistung, als wenn die gesamte Datenmenge geladen und auf diese Operationen durchgeführt werden müssen (insbesondere Funktionen wie `apply()`, die durch das gesamte Data Frame gehen)
+* Einfachere und weniger fehleranfällige Datenverarbeitung
+  + Änderungen oder Aktualisierungen, die an den Daten vorgenommen werden (z. B. Aktualisierung einer Addresse), können gezielt an einer Stelle in der jeweiligen Datei ausgeführt werden anstatt von vielen Stellen in der großen unnormalisierten Tabelle. Dies erleichtert und beschleunigt den Wartungsprozess und reduziert sein Fehlerrisiko.
 
-
-#### 3) Wie viele der Komponenten K7 landeten in Fahrzeugen, die in Wehr, Landkreis Waldshut zugelassen wurden?
+##### **3) Wie viele der Komponenten K7 landeten in Fahrzeugen, die in Wehr, Landkreis Waldshut zugelassen wurden?**
 Importiert werden zunächst die Datei `Zulassungen_alle_Fahrzeuge.csv` sowie die Dateien, die die Bestandteile der Fahrzeuge beinhalten.
 ```{r warning=FALSE, message=FALSE}
 # Deklarierung der Pfade
@@ -237,66 +197,31 @@ count_K7_Wehr <- Zulassungen_alle_Fahrzeuge %>%
 count_K7_Wehr
 ```
 
-<!--
-Es wird jetzt ein Vektor erstellt, der die ID Nummern derjenigen Fahrzeuge enthält, die die Komponente _K7_ haben. Dafür wird eine Hilfsfunktion `check_K7()` definiert, die jede Zeile des Data Frames Spalte für Spalte basierend auf den ersten zwei Buchstaben untersucht 
-
-```{r warning=FALSE, message=FALSE}
-check_K7 <- function(df){
-  K7_id_vector <- apply(df, 1, function(row) {           # Geht durch jede Zeile (das bedeutet 1)
-    if (any(substr(row[-length(row)], 1, 2) == "K7")) {
-      return(row[length(row)])
-    }
-  })
-  # Von row wird die letzte Spalte entfernt (row[-length(row)]). Dann wird ein Substring der ersten zwei Zeichen von jeder Spalte gebildet und falls irgendeiner dieser K7 ist, wird ID_Fahrzeug zurückgegeben. apply() vektorisiert den ganzen Vorgang auf das gesamte Data Frame, sodass ein ID Vektor erstellt wird.
-}
-
-K7_id_vector <- c(check_K7(Bestandteile_Fahrzeuge_OEM1_Typ11), check_K7(Bestandteile_Fahrzeuge_OEM1_Typ12), check_K7(Bestandteile_Fahrzeuge_OEM2_Typ21), check_K7(Bestandteile_Fahrzeuge_OEM2_Typ22))
-```
-Die Struktur von `K7_id_vector` wird untersucht:
-```{r warning=FALSE, message=FALSE}
-str(K7_id_vector)
-```
-Wie zu erwarten, hat er so viele Elemente, wie das Data Frame `Bestandteile_Fahrzeuge_OEM2_Typ22`, denn nur Fahrzeuge enthalten in diesem haben die Karosserie _K7_. Zunächst werden alle Autos, die in Wehr zugelassen wurden, in einen Vektor getan.
-```{r warning=FALSE, message=FALSE}
-wehr_id_vector <- apply(Zulassungen_alle_Fahrzeuge, 1, function(row){
-  if (row[3] == "WEHR") {return(row[length(row)])}
-})
-#head(wehr_id_vector)
-#wehr_id_vector <- as.data.frame(wehr_id_vector)
-```
-Zuletzt wird ein Booleanvektor geschafft basierend darauf, ob die IDs in `wehr_id_vector` in `K7_id_vector` vorkommen, und dieser wird summiert, um endgültig die Anzahl an Komponenten _K7_, die in Fahrzeugen landeten, die in Wehr zugelassen wurden, zu erhalten.
-```{r warning=FALSE, message=FALSE}
-number_K7_Wehr <- sum(wehr_id_vector %in% K7_id_vector)
-```
-```{r, echo=TRUE}
-number_K7_Wehr
-```
--->
-
-#### 4) Welche Datentypen haben die Attribute der Zulassungstabelle „Zulassungen_aller_Fahrzeuge“? Erstellen Sie dazu eine Tabelle in Markdown.
+##### **4) Welche Datentypen haben die Attribute der Zulassungstabelle „Zulassungen_aller_Fahrzeuge“? Erstellen Sie dazu eine Tabelle in Markdown.**
 Bisher ist die Struktur von `Zulassungen_alle_Fahrzeuge` nicht untersucht worden:
 ```{r warning=FALSE, message=FALSE}
 str(Zulassungen_alle_Fahrzeuge, give.attr = FALSE)
 ```
 Anhand dieser Information lässt sich dann folgende Tabelle aufstellen, wobei die ID-Spalte, die nach eigenem Ermessen benannt ist, keinen erkennbaren Zweck zu erfüllen scheint, sodass diese nicht aufgeführt wird.
-| Attribut    | Datentyp    | Beschreibung                          |
-|------------|------------|--------------------------------------|
-| IDNummer   | STRING     | Eindeutige Identifikationsnummer des Fahrzeugs |
+
+| Attribut   | Datentyp   | Beschreibung                                            |
+|:-----------|:-----------|:--------------------------------------------------------|
+| IDNummer   | STRING     | Eindeutige Identifikationsnummer des Fahrzeugs          |
 | Gemeinden  | STRING     | Name der Gemeinde, in der das Fahrzeug zugelassen wurde |
-| Zulassung  | DATE       | Datum der Fahrzeugzulassung im Format YYYY-MM-DD |
+| Zulassung  | DATE       | Datum der Fahrzeugzulassung im Format `YYYY-MM-DD`      |
 
 
-#### 5) Sie wollen Ihre Applikation veröffentlichen. Warum ist es gerade dann sinnvoll die Datensätze auf der Datenbank eines Servers abzulegen? Warum können Sie die Datensätze nicht auf Ihrem persönlichen Computer ablegen? Nennen Sie eine einfache Möglichkeit Ihre Applikation ihrem Kundenkreis zugänglich zu machen?
-Es ist sinnvoll, die Daten auf einem Server zu speichern, weil dies die Zugänglichkeit verbessert und mehrere Nutzer gleichzeitig darauf zugreifen können. Nutzer können von überall über das Internet auf die Daten zugreifen. Außerdem bieten Server regelmäßige Backups und schützen die Daten vor Verlust. Es ist nicht praktisch, die Daten auf einem persönlichen Computer zu speichern, da dieser nicht immer eingeschaltet oder mit dem Internet verbunden ist. Ein Server läuft rund um die Uhr und bietet eine stabile Verbindung. Wenn viele Nutzer gleichzeitig auf die Daten zugreifen, kann ein normaler Computer die Last nicht tragen, aber ein Server ist dafür optimiert. Eine einfache Möglichkeit, die Applikation für Kunden verfügbar zu machen, ist die Veröffentlichung auf einer Webseite oder die Nutzung eines Cloud-Dienstes. So können die Kunden einfach darauf zugreifen.
+##### **5) Sie wollen Ihre Applikation veröffentlichen. Warum ist es gerade dann sinnvoll die Datensätze auf der Datenbank eines Servers abzulegen? Warum können Sie die Datensätze nicht auf Ihrem persönlichen Computer ablegen? Nennen Sie eine einfache Möglichkeit Ihre Applikation ihrem Kundenkreis zugänglich zu machen? (2 Argumente je Frage)**
+Es ist sinnvoll, die Daten auf einem Server zu speichern, weil dies für Zugänglichkeit sorgt. Dadurch können Nutzer von überall auf der Welt über das Internet gleichzeitig darauf zugreifen. Außerdem machen Server regelmäßige Backups und schützen die Daten vor Verlust. Es ist nicht praktisch, die Daten auf einem persönlichen Computer zu speichern, da dieser nicht immer eingeschaltet oder mit dem Internet verbunden ist, wohingegen ein Server rund um die Uhr läuft und eine stabile Verbindung bietet. Desweitern kann ein gewöhnlicher Rechner nicht die Last tragen, wenn viele Nutzer gleichzeitig auf die Daten zugreifen, aber Servers sind hierfür optimiert. Zwei einfache Möglichkeiten, die Applikation für Kunden zugänglich zu machen, sind das Hosting auf einem Webserver oder die Nutzung eines Cloud-Dienstes. Beim Webhosting wird die Applikation auf einem Server bereitgestellt, sodass Nutzer über das Internet darauf zugreifen können. Bei Cloud-Diensten können die Daten über eine Cloud-Datenbank verwaltet und die Applikation über eine Web-App bereitgestellt werden.
 
-#### 6) Am 11.08.2010 hat es einen Unfall mit Fahrerflucht gegeben. Von dem Kennzeichen des Unfallwagens fehlt jede Spur. Da Sie für das Kraftfahrtbundesamt arbeiten und fragt bittet Sie die Polizei um Mithilfe. Finden Sie heraus, wo das Fahrzeug mit der Karosseriebauteilnummer „K7-114-1142-31“ zugelassen wurde.
-Wie vorhin gezeigt, kann eine _K7_-Komponente nur einem Typ-22-Fahrzeug zugeordnet werden, sodass nur das Data Frame `Bestandteile_Fahrzeuge_OEM2_Typ22` nach der Fahrzeug-ID durchsucht werden muss.
+##### **6) Am 11.08.2010 hat es einen Unfall mit Fahrerflucht gegeben. Von dem Kennzeichen des Unfallwagens fehlt jede Spur. Da Sie für das Kraftfahrtbundesamt arbeiten und fragt bittet Sie die Polizei um Mithilfe. Finden Sie heraus, wo das Fahrzeug mit der Karosseriebauteilnummer „K7-114-1142-31“ zugelassen wurde.**
+Wie vorhin gezeigt, kann eine _K7_-Komponente nur einem Typ-22-Fahrzeug zugeordnet werden, sodass nur das Data Frame `Bestandteile_Fahrzeuge_OEM2_Typ22` nach der passenden Fahrzeug-ID durchsucht werden muss.
 ```{r message=FALSE, warning=FALSE}
 gesuchte_Fahrzeug_ID <- Bestandteile_Fahrzeuge_OEM2_Typ22 %>%
   filter(ID_Karosserie == "K7-114-1142-31") %>%
   pull(ID_Fahrzeug)
 ```
-```{r, echo=TRUE}
+```{r, echo=FALSE}
 gesuchte_Fahrzeug_ID
 ```
 Anhand dieser ID wird nun in `Zulassungen_alle_Fahrzeuge` nach dem Zulassungsort des Fahrzeuges gesucht.
@@ -305,6 +230,6 @@ zugelassene_Gemeinde <- Zulassungen_alle_Fahrzeuge %>%
   filter(IDNummer == gesuchte_Fahrzeug_ID) %>%
   pull(Gemeinden)
 ```
-```{r, echo=TRUE}
+```{r, echo=FALSE}
 zugelassene_Gemeinde
 ```
