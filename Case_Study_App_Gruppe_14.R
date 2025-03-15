@@ -123,7 +123,7 @@ server <- function(input,
   })
   
   #funktion zum erstellen der Visualisierung des Materialstroms
-  visualize_path <- function(map, vehicle, color, label){
+  visualize_path <- function(map, vehicle, shade1, shade2, shade3, label){
     
     # Einzelteil-Transportlinien zum Motor-Werk
     motor_werk <- c(vehicle$ID_Motor_Werk_Laengengrad, vehicle$ID_Motor_Werk_Breitengrad)
@@ -133,7 +133,7 @@ server <- function(input,
         m_teil_lat <- vehicle[[paste0("T", i, "_Motor_Werk_Breitengrad")]]
       
         map <- map %>%
-          addPolylines(lng = c(m_teil_lng, motor_werk[1]), lat = c(m_teil_lat, motor_werk[2]), color = color, weight = 2, opacity = 0.7, label = label)
+          addPolylines(lng = c(m_teil_lng, motor_werk[1]), lat = c(m_teil_lat, motor_werk[2]), color = shade1, weight = 2, opacity = 0.7, label = label)
       }
     }
     
@@ -145,7 +145,7 @@ server <- function(input,
         s_teil_lat <- vehicle[[paste0("T", i, "_Schaltung_Werk_Breitengrad")]]
         
         map <- map %>%
-          addPolylines(lng = c(s_teil_lng, schaltung_werk[1]), lat = c(s_teil_lat, schaltung_werk[2]), color = color, weight = 2, opacity = 0.7, label = label)
+          addPolylines(lng = c(s_teil_lng, schaltung_werk[1]), lat = c(s_teil_lat, schaltung_werk[2]), color = shade1, weight = 2, opacity = 0.7, label = label)
       }
     }
     
@@ -153,15 +153,15 @@ server <- function(input,
     fahrzeug_werk <- c(vehicle$ID_Fahrzeug_Werk_Laengengrad, vehicle$ID_Fahrzeug_Werk_Breitengrad)
     if("Komponentenwerk zu OEM" %in% input$ebenen){
       map <- map %>%
-        addPolylines(lng = c(motor_werk[1], fahrzeug_werk[1]), lat = c(motor_werk[2], fahrzeug_werk[2]), color = color, weight = 2, opacity = 0.7, label = label) %>%
-        addPolylines(lng = c(schaltung_werk[1], fahrzeug_werk[1]), lat = c(schaltung_werk[2], fahrzeug_werk[2]), color = color, weight = 2, opacity = 0.7, label = label)
+        addPolylines(lng = c(motor_werk[1], fahrzeug_werk[1]), lat = c(motor_werk[2], fahrzeug_werk[2]), color = shade2, weight = 2, opacity = 0.7, label = label) %>%
+        addPolylines(lng = c(schaltung_werk[1], fahrzeug_werk[1]), lat = c(schaltung_werk[2], fahrzeug_werk[2]), color = shade2, weight = 2, opacity = 0.7, label = label)
     }
    
     # Fahrzeug-Transportlinie zum Verteilerzentrum
     verteilerzentrum <- c(vehicle$Laengengrad_Landeshauptstadt, vehicle$Breitengrad_Landeshauptstadt)
     if("OEM zu Verteilerzentrum" %in% input$ebenen){
       map <- map %>%
-        addPolylines(lng = c(fahrzeug_werk[1], verteilerzentrum[1]), lat = c(fahrzeug_werk[2], verteilerzentrum[2]), color = color, weight = 2, opacity = 0.7, , label = label) 
+        addPolylines(lng = c(fahrzeug_werk[1], verteilerzentrum[1]), lat = c(fahrzeug_werk[2], verteilerzentrum[2]), color = shade3, weight = 2, opacity = 0.8, , label = label) 
     }
     
     return(map)
@@ -174,30 +174,36 @@ server <- function(input,
       setView(lng = 10.5, lat = 51.0, zoom = 6)  # Deutschland zentrieren
   
     # Materialfluss für Fahrzeug
-    vehicle_color = "blue"
+    vehicle_shades = c("rgb(66, 170, 245)","blue","darkblue") # Erster Farbton entspricht hellblau
     vehicle_label = paste("Fahrzeug", input$id)
     if (input$id != "" && input$id %in% Fahrzeug_Daten$ID_Fahrzeug) {
-    map <- visualize_path(map, selected_vehicle(), vehicle_color, vehicle_label)
+      map <- visualize_path(map, selected_vehicle(), vehicle_shades[1], vehicle_shades[2], vehicle_shades[3], vehicle_label)
     }
     
     stat_labels <- input$stat
     if (is.null(stat_labels)) {
       stat_colors <- NULL
+      stat_colors_legend <- NULL
     } else {
-      stat_colors <- c("green", "red", "pink")
+      # 3 Farbtöne jeweils für rot, lila und grün
+      stat_colors <- list(c("rgb(252, 109, 0)", "rgb(255, 0, 0)", "darkred"), c("rgb(206, 0, 252)", "rgb(154, 15, 219)", "rgb(73, 1, 107)"), c("rgb(0, 255, 0)","rgb(35, 186, 48)","rgb(6, 64, 43)"))
+      # c("rgb(226, 12, 237)", "rgb(153, 7, 176)", "rgb(142, 26, 196)")
+      # Grundfarben lila, rot und grün
+      stat_colors_legend <- c("rgb(255, 0, 0)", "rgb(154, 15, 219)", "rgb(35, 186, 48)") # Lila, rot, grün
     }
     if (!is.null(input$stat)) {
       i <- 1
       for (vehicle in stat_vehicle()){
-        color <- stat_colors[i] 
-        map <- visualize_path(map, vehicle, color, paste(stat_labels[i]))
+        shades <- stat_colors[[i]] 
+        map <- visualize_path(map, vehicle, shades[1], shades[2], shades[3], paste(stat_labels[i]))
         i <- i + 1
       }
     }
     
+    
     map <- map %>%
       addLegend(position = "topright", 
-                colors = c(vehicle_color, stat_colors[1:length(stat_labels)]), 
+                colors = c(vehicle_shades[2], stat_colors_legend[1:length(stat_labels)]), 
                 labels = c(vehicle_label, stat_labels),
                 title = "Materialstrom-Kategorien")
   
