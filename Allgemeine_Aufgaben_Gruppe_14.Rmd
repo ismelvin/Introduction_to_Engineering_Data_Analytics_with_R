@@ -114,11 +114,11 @@ hist_plot <- plot_ly(
 ) %>% 
     layout(
         title = "Logistikverzug Histogramm",
-        xaxis = list(title = "Verzug", tickmode = "linear", dtick = 1),
+        xaxis = list(title = "Verzug (Tage)", tickmode = "linear", dtick = 1),
         yaxis = list(title = "Häufigkeit")
     )
 ```
-```{r, echo=TRUE}
+```{r, echo=FALSE}
 hist_plot
 ```
 
