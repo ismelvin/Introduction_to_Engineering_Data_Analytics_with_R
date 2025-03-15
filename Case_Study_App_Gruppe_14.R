@@ -3,14 +3,16 @@ required_packages <- c("shiny", "leaflet", "readr","shinythemes","geosphere","dp
 
 # Überprüfen und installieren (falls notwendig)
 for (pkg in required_packages) {
-  if (!requireNamespace(pkg, quietly = TRUE)) {
-    install.packages(pkg)
-  }
-  library(pkg, character.only = TRUE)
+  suppressWarnings(suppressMessages({
+    if (!requireNamespace(pkg, quietly = TRUE)) {
+      install.packages(pkg, quiet = TRUE)
+    }
+    library(pkg, character.only = TRUE, quietly = TRUE, warn.conflicts = FALSE)
+  }))
 }
 
 path0 <- file.path(getwd(), "Finaler_datensatz_Gruppe_14.csv")
-Fahrzeug_Daten <- read_delim(path0, ";", col_names = TRUE)
+Fahrzeug_Daten <- read_delim(path0, ";", col_names = TRUE, show_col_types = FALSE)
 
 # Shiny app
 ui <- fluidPage(
