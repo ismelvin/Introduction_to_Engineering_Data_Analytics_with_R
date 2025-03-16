@@ -705,17 +705,17 @@ Mit diesem Data Frame können den Fahrzeugen über das Bundesland ihrer Zulassun
 Fahrzeuge <- Fahrzeuge %>%
   left_join(Verteilerzentren, by = "Bundesland")
 
-#Entferne nicht benötigte Spalte
+# Entfernt nicht benötigte Spalte
 Fahrzeuge$Bundesland <- NULL
 
-# Entferne alle nicht mehr benötigten Data Frames welche
+# Entfernt alle nicht mehr benötigten Data Frames
 PLZ_Bundeslaender <- NULL
 Verteilerzentren <- NULL
 ```
 Damit befinden sich nun alle Standorte der Werke und der Verteilerzentren für jedes Fahrzeug im Data Frame `Fahrzeuge` und der Datensatz ist fast fertiggestellt. 
 
 ### Erstellen des finalen Datensatzes
-Als vorletzter Schritt werden die Distanzen von den Tier2-Werken, in welchen die Komponentenbestandteile produziert werden, zu den Tier1-Werke, in welchen die Komponenten produziert werden, die Distanz von den Tier1-Werken zu den OEM-Werken, in welchen die Fahrzeuge produziert werden und die Distanz von den OEM-Werken zu den Verteilerzentren berechnet.
+Als vorletzter Schritt werden die Distanzen von den Tier2-Werken, in denen die Komponentenbestandteile hergestellt werden, zu den Tier1-Werken, in denen die Komponenten aus diesen zusammengestellt werden, die Distanz von den Tier1-Werken zu den OEM-Werken, in denen die Fahrzeuge aus diesen zusammengebaut werden, und die Distanz von den OEM-Werken zu den Verteilerzentren berechnet.
 ```{r warning=FALSE}
 Fahrzeuge <- Fahrzeuge %>%
   # Fügt folgende Spalten dem Data Frame Fahrzeuge hinzu
@@ -739,7 +739,7 @@ Fahrzeuge <- Fahrzeuge %>%
                     cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad))
     )),
     
-    # Berechnet die Distanz von den Komponentenwerk zum OEM-Werk
+    # Berechnet die Distanz von dem Komponentenwerk zum OEM-Werk
     Dist_Komponenten = rowSums(cbind(
       distHaversine(cbind(ID_Motor_Werk_Laengengrad, ID_Motor_Werk_Breitengrad),
                     cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad)),
@@ -747,14 +747,14 @@ Fahrzeuge <- Fahrzeuge %>%
                     cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad))
     )),
     
-    # Berechnet die Distanz von den OEM-Werk zum Verteilerzentrum
+    # Berechnet die Distanz von dem OEM-Werk zum Verteilerzentrum
     Dist_OEM_Vertrieb = distHaversine(cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad),
                                       cbind(Laengengrad_Verteilerzentrum, Breitengrad_Verteilerzentrum)),
     # Berechnet die Gesamtdistanz
     Dist_Gesamt = rowSums(cbind(Dist_Teile, Dist_Komponenten, Dist_OEM_Vertrieb))
   )
 ```
-Abschließend wird noch der Typ des Fahrzeuges in eine eigene Spalte extrahiert, damit die Fahrzeuge in der App nach diesem gruppiert werden können.
+Abschließend wird noch der Typ des Fahrzeugs in eine eigene Spalte extrahiert, damit die Fahrzeuge in der App nach diesem gruppiert werden können.
 ```{r warning=FALSE, message=FALSE}
 # Erstellt eine eigene Spalte für den Typ des Fahrzeuges
 neue_spalten <- c("Typ", "Hersteller", "Werk_", "Serie")
@@ -762,19 +762,18 @@ Fahrzeuge <- Fahrzeuge %>%
   separate("ID_Fahrzeug", sep = "-", into = neue_spalten, remove = FALSE) %>%
     select(-all_of(neue_spalten[c(2, 3, 4)]))
 ```
-Nachdem alle Daten erfasst wurden, wird der finale Datensatz im Arbeitsordner als CSV-Datei mit dem Namen `Finaler_Datensatz_Gruppe_14` und Trennzeichen `;` gespeichert.
+Nach der endgültigen Erfassung aller Daten wird der finale Datensatz im Arbeitsordner als CSV-Datei mit dem Namen `Finaler_Datensatz_Gruppe_14` und Trennzeichen `;` gespeichert.
 ```{r eval=FALSE, warning=FALSE}
-# Deklariere Pfad
+# Deklarierung des Pfades
 path_Finaler_Datensatz <- file.path(getwd(), "Finaler_Datensatz_Gruppe_14.csv")
 
-# Schreibe das Data Frame in die CSV-Datei
+# Transkription des Data Frames in eine CSV-Datei
 write_delim(Fahrzeuge, path_Finaler_Datensatz, delim = ";")
 ```
 
 ## Auswertung
 
 ## Ergebnis
-
 
 
 
