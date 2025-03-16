@@ -6,6 +6,7 @@ output:
   html_document:
     toc: true
     toc_depth: 5
+    toc_float: true
 ---
 
 ```{r setup, include=FALSE}
@@ -691,12 +692,12 @@ Nun ist bekannt, in welchem Bundesland das Fahrzeug zugelassen wurde und damit a
 ```{r warning=FALSE, message=FALSE}
 # Spalten des neuen Data Frames werden definiert
 Bundesland <- c("Baden-Württemberg", "Bayern", "Berlin", "Brandenburg", "Bremen", "Hamburg", "Hessen", "Mecklenburg-Vorpommern", "Niedersachsen", "Nordrhein-Westfalen", "Rheinland-Pfalz", "Saarland", "Sachsen", "Sachsen-Anhalt", "Schleswig-Holstein", "Thüringen")
-Landeshauptstadt <- c("Stuttgart", "München", "Berlin", "Potzdam", "Bremen", "Hamburg", "Wiesbaden", "Schwerin", "Hannover", "Düsseldorf", "Mainz", "Saarbrücken", "Dresden", "Magdeburg", "Kiel", "Erfurt")
+Verteilerzentrum <- c("Stuttgart", "München", "Berlin", "Potzdam", "Bremen", "Hamburg", "Wiesbaden", "Schwerin", "Hannover", "Düsseldorf", "Mainz", "Saarbrücken", "Dresden", "Magdeburg", "Kiel", "Erfurt")
 Breitengrad_Verteilerzentrum <- c(48.77583158477472, 48.13472206859464, 52.52051947074332, 52.391189865333885, 53.07951432531723, 53.55315611224365, 50.077741516458964, 53.63495268897543, 52.375446085617185, 51.218989629792084, 49.99229307355018, 49.23726567094803, 51.05069746644963, 52.111602352503844, 54.32396850281631, 50.985885061128855)
 Laengengrad_Verteilerzentrum <- c(9.182945752807525, 11.575135845604134, 13.402751162366114, 13.064134216492919, 8.807689120008863, 9.999911552513826, 8.236678303273848, 11.394639459167713, 9.717867446131041, 6.789622783129996, 8.251454863053482, 7.000045648752701, 13.745117803668132, 11.605099388980966, 10.124301788351996, 11.02836768603545)
 
 # Erzeugt das Data Frame
-Verteilerzentren <- data.frame(Bundesland, Landeshauptstadt, Breitengrad_Verteilerzentrum, Laengengrad_Verteilerzentrum)
+Verteilerzentren <- data.frame(Bundesland, Verteilerzentrum, Breitengrad_Verteilerzentrum, Laengengrad_Verteilerzentrum)
 ```
 Dieses Data Frame wird erstellt und nicht importiert, da diese Daten in dem gegebenen Datensatz nicht vorhanden sind. Die Zuordnung der Landeshauptstädte zu den Bundesländern erfolgt auf Grundlage allgemeinen Wissens. Die dazugehörigen Breiten- und Längengrade wurden, wie sie im Data Frame vorliegen, *Google Maps* entnommen.
 Mit diesem Data Frame können den Fahrzeugen über das Bundesland ihrer Zulassung das jeweilige Verteilerzentrum zugeordnet werden.
@@ -772,6 +773,27 @@ write_delim(Fahrzeuge, path_Finaler_Datensatz, delim = ";")
 ```
 
 ## Auswertung
+Zu Beginn der Auswertung findet eine grobe Betrachtung des längstens Produktionsweges um den Worst-Case als Einführung der Analyse vorzustellen. Werden alle Fahrzeugtypen betrachtet verläuft der längste Wege welchen ein Fahrzeug während der Produktions abläuft wie folgt: Die Bestandteile der Motorkomponente werden von *Augsburg* und *Heidelberg* nach *Berlin* geliefert. Die Bestandteile der Schaltungskomponente werden von *Hildesheim*, *Grimma* und *Klotzsche* nach *Trunkelsberg* geliefert. Die Motor- und Schaltungskomponente wird anschließend nach *Bonn* transportiert und das Fahrzeug von dort aus zum Verteilerzentrum in *Dresden*. Werden nun alle diese Strecken aufaddiert ergibt sich für die längste Stecke im betrachten Datensatz folgende Distanz welche zurückgelegt wird:
+```{r warning = FALSE}
+max(Fahrzeuge$Dist_Gesamt)
+```
+Dabei handelt es sich um ungefähr 4575 Km welche bei der Produktion diese Fahrzeuges zurückgelegt werden kann. Dieser Wert ist deutlich größer als der Durchschnittliche Weg welchen ein Fahrzeug im verlauf der Produktion zurücklegen muss. Genau genommen ist der längste Weg fast doppelt solang wie der durchschnittliche Produktionsweg und etwa vier mal solang wie der kürzeste Produktionsweg welcher etwa 1153 Km beträgt. Diese Werte lassen sich aus folgender Zusammenfassung der Spalte `Dist_Gesamt` ablesen. 
+```{r warning = FALSE}
+summary(Fahrzeuge$Dist_Gesamt)
+```
+Ein Grund warum dieser Produktionsweg diese Länge erreicht hat lässt sich erkennen wenn der Weg auf einer Karte betrachtet wird.
+![Längste Produktionsweg aller Fahrzeugtypen](./Additional_Files/Karte_longestWAy_all_types.png)
+Dabei lässt sich erkenne das viele Teilwege von enormer Länge durchlaufen werden. Ein Beispiel dafür ist das der Motor in Berlin also im nordöstlichen Teil Deutschlands zusammengebaut wird, wobei der Motor selbst in den Westen Deutschlands transponiert werden musste und die alle Komponenten aus dem Südwesten Deutschlands geliefert wurden. Dabei ist das Motorwerk in Berlin, das am weitesten Entfernteste Tier1-Motor-Werk welches für den Bau der Motoren zu Verfügung steht. Jedes andere der vier Motorwerke welche für Fahrzeuge welche in 2015 hergestellt wurden, hätten einen kürzeren Transportweg gehabt. Alternativ hätten auch Tier1-Werke in der näher an Berlin einen kürzeren Produktionsweg erzeugt. Jetzt besteht potentiell allerdings die Möglichkeit das die passenden Motoren, welche in Fahrzeugen des Typ 12 verbaut sind, der einzige Fahrzeugtyp welcher in Bonn produziert wird, nur in Berlin hergestellt werden könnten. Wird allerdings das in der App erstellte Materialflussdiagramm für die Fahrzeuge, welche in 2015 produziert werden, betrachtet wird auffällig das entweder jeder Motortyp in jedem Fahrzeugtyp verbaut werden kann oder das jedes Tier1-Motor_Werk jeden Motor herstellen kann. Dies folgt aus der Tatsache das jedes Tier1-Motor-Werk an jedes OEM-Fahrzeug-Werk liefert.
+![Materialfluss für Fahrzeuge welche in 2015 produziert wurden](./Additional_Files/Materialfluss.png)
+Aus dem selben Diagramm lassen sich im Kontext mehr Informationen ablesen. Darunter auch das jedes Werk welches ein Teil produziert zu jedem Werk liefert in welchem das Teil verwendet werden kann. Dies erzeugt allerdings sehr lange Transportwege, welches vor allem bei der Länge der Transportwege der Komponentenbestandteile auffällig wird. Dies lässt sich auch in diesem Barplot-Diagramm erkennen.
+![Barplot für die transportdistanzen](./Additional_Files/Barplot.png)
+Es ist daher eine Idee ob sich die Produktionskette in eine Form umstrukturiert werden kann das die Tier2-Werke nur die nächst liegenden Tier1-Werke beliefert und nicht alle möglichen. Sehr viel Transportstrecke könnte damit erspart werden. Ein Beispiel dafür ist das Tier2-Werk für Motorbestandteile in Brandenburg an der Havel. Wie sich im Diagramm erkennen lässt produziert diese Werk vergleichsweise nur sehr wenige Teile. Es wäre daher aus Sicht der Nachhaltigkeit aber auch aus Sicht der Kosten Sinnvoll das dieses Werk nur nach Berlin liefert. Dafür müssten dann weniger Bestandteile aus einem Werk wie Augsburg geliefert werden, welche dann mehr zum nächste gelegenen Werk in München liefern könnte. Diese Umstrukturierung würde die Firma erheblich nachhaltiger machen und vermutlich auch einiges an Transportkosten einsparen. Zudem lässt sich aus dem Diagramm erkennen das eine Umverlegung der Produktionskraft eine sinnvolle Maßnahme darstellt. Das Tier1-Motor-Werk welches die meisten Motoren produziert befindet sich in Berlin, also im mittleren Nordosten Deutschlands. Diese Motoren werden von dort aus in die OEM-Werke in Regensburg, Göttingen, Nürnberg und Bonn geliefert. Diese befinden sich alle im Westen und Süden Deutschlands. Gerade aufgrund der Tatsache das sich die meisten der OEM-Werke am kürzesten von Leipzig und München erreichen lassen wäre ein Fokussierung der Motorproduktion auf diese zwei Standorte sinnvoll.
+
+Ein ähnliches Problem ergibt sich auch bei der Betrachtung der Schaltungs-Werke, allerdings befinden sich die beiden Hauptstandorte für die Schaltungsproduktion, welche sich in Schweinfurt und Frankfurt am Main befinden ziemlich mittig zwischen den OEM-Werken was ein guter Standort ist um die Abweichung zwischen Transportwegen zu minimieren. Möglicherweise wäre es aber sinnvoll statt die vier kleinen Werke zu behalten die zu einem oder zwei größeren Werken zusammen zufassen. Dies würde auch mehr Konsistenz in der Produktionskette erzeugen. Diese könnten in der Nähe von Regensburg und Göttingen errichtet werden und jeweils den relativ geringen Bedarf an Schaltungen bedienen. Allerdings sind die Schaltungs-Werke ebenfalls von dem Problem betroffen das alle Tier2-Werke an alle Tier1-Werke liefern. Wie bei den Motor-Werken wäre es eine sinnvolle Maßnahme, dass die Tier2-Werke nur an die nächsten Tier1-Werke liefert um lange Produktionswege zu reduzieren. Ein komplettes Entfernen aller langen Produktionswege wird vermutlich nicht erreichbar sein da manche Werke dafür zu wenig Produktion haben sodass alle Tier1-Werke nur von den nahe liegenden Tier2-Werke bedient werden können.
+
+Im Kontext der Tier2-Werke sollten aber vor allem die Tier2-Schaltungs-Werke in München und Dresden betrachtet werden. In diesen Städten befinden sich nämlich Tier1-Motor-Werke. Daher würde es sich anbieten, diese Werke auf die Produktion von Motorbestandteilen umzustellen da in diesem Fall die Länge des Transportweges vergleichsweise nicht existent ist. Es muss allerdings Bedacht werden das auch Tier1-Werke welche Motorenbestandteile produzieren aus Schaltungsbestandteile umzustellen damit die Nachfrage an den Tier1-Werken nach diesen gedeckt bleibt. 
+
+Durch all diese Maßnahmen ließe sich die Variation in der Länge der Produktionswege reduzieren, da vor allem die längsten Produktionswege dadurch eliminiert werden würden. Dies würde die Nachhaltigkeit der Firma drastisch erhöhen und damit die Chancen auf das Nachhaltigkeitszertifikat erhöhen. Abgesehen von den Einmaligen Kosten welche die Maßnahmen erzeugen würden, würden diese aufgrund der Reduktion in der Länge der Transportwege vermutlich sogar Langfristig zum einsparen von Transportkosten führen. Dies eingesparten Kosten in Kombination mit den erhöhten Verkäufen welche nach Plan mit dem Nachhaltigkeitszertifikat erreicht werden, werden die Investitionskosten nach einer gewissen Zeit ausgleichen und potentiell zu mehr Gewinn für die Firma führen.
 
 ## Ergebnis
 
