@@ -413,4 +413,4 @@ server <- function(input,
     
 }
 
-shinyApp(ui = ui, server = server)
+shinyApp(ui = ui, server = server, options = list(quiet = TRUE))
