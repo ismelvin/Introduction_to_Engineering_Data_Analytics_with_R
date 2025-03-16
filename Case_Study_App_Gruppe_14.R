@@ -94,7 +94,7 @@ ui <- fluidPage(
                                                              "ID_Fahrzeug_Werk_ORT",
                                                              "ID_Schaltung_Werk_ORT",
                                                              "ID_Motor_Werk_ORT",
-                                                             "Landeshauptstadt")
+                                                             "Verteilerzentrum")
                                
                              )
                            ),
@@ -183,7 +183,7 @@ server <- function(input,
     }
    
     # Fahrzeug-Transportlinie zum Verteilerzentrum
-    verteilerzentrum <- c(vehicle$Laengengrad_Landeshauptstadt, vehicle$Breitengrad_Landeshauptstadt)
+    verteilerzentrum <- c(vehicle$Laengengrad_Verteilerzentrum, vehicle$Breitengrad_Verteilerzentrum)
     if("OEM zu Verteilerzentrum" %in% input$ebenen){
       map <- map %>%
         addPolylines(lng = c(fahrzeug_werk[1], verteilerzentrum[1]), lat = c(fahrzeug_werk[2], verteilerzentrum[2]), color = shade3, weight = 2, opacity = 0.8, , label = label) 
@@ -304,7 +304,9 @@ server <- function(input,
     # Dunkelblau für Tier3-Werke
     unique_color <- vector()
     for (e in unique_vals) {
-      if ((e %in% unique_input) & (e %in% unique_output)){
+      if  (e == "DRESDEN" | e == "MUENCHEN") {
+        unique_color <- append(unique_color, "darkcyan")
+      } else if ((e %in% unique_input) & (e %in% unique_output)){
         unique_color <- append(unique_color, "blue")
       } else if (e %in% unique_input) {
         unique_color <- append(unique_color, "darkblue")
@@ -337,7 +339,7 @@ server <- function(input,
     
     # Definiere die x- und y-Koordinaten der Werke im Plot um eine übersichtliche Grafik zu schaffen
     x_pos = c(0, 0, 0, 0, 0.3, 0.3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.3, 0.3, 1, 1, 1, 1)
-    y_pos = c(0.95, 1, 0.9, 0.875, 0.8, 0.73, 0.85, 0.2, 0.075, 0.05, 0, 0.175, 0.5, 0.3, 0.35, 0.25, 0.5, 0.475, 0.1, 0.2, 0.25, 0.3, 0.35, 0.4, 1, 0.9, 0.7, 0.6, 0.5, 0.4)
+    y_pos = c(0.95, 1, 0.9, 0.875, 0.75, 0.68, 0.85, 0.2, 0.075, 0.05, 0, 0.175, 0.5, 0.3, 0.35, 0.25, 0.5, 0.475, 0.1, 0.21, 0.275, 0.31, 0.34, 0.37, 1, 0.875, 0.7, 0.6, 0.5, 0.4)
   
     # Erstelle die Logik vom Plot
     fig <- plot_ly(
@@ -385,10 +387,11 @@ server <- function(input,
       font = list(size = 10),
       # Annotation als Legende, da klassische Legende in Plotly bei Sankey-Plots nur Schwer umsetzbar ist.
       annotations = list(
-        list(x = 0.94, y = 1, text = "<b>Legende:</b>", showarrow = FALSE, xref = "paper", yref = "paper"),
-        list(x = 0.95, y = 0.9, text = "<span style='color:blue'> Tier1-Werke </span>", showarrow = FALSE, xref = "paper", yref = "paper"),
-        list(x = 0.945, y = 0.85, text = "<span style='color:darkblue'> OEM-Werke</span>", showarrow = FALSE, xref = "paper", yref = "paper"),
-        list(x = 0.95, y = 0.95, text = "<span style='color:lightblue'> Tier2-Werke </span>", showarrow = FALSE, xref = "paper", yref = "paper")
+        list(x = 0.9, y = 1, text = "<b>Legende:</b>", showarrow = FALSE, xref = "paper", yref = "paper"),
+        list(x = 0.932, y = 0.85, text = "<span style='color:blue'> Tier1-Werke </span>", showarrow = FALSE, xref = "paper", yref = "paper"),
+        list(x = 1, y = 0.9, text = "<span style='color:darkcyan'> Tier1- und Tier2-Werke </span>", showarrow = FALSE, xref = "paper", yref = "paper"),
+        list(x = 0.928, y = 0.8, text = "<span style='color:darkblue'> OEM-Werke</span>", showarrow = FALSE, xref = "paper", yref = "paper"),
+        list(x = 0.932, y = 0.95, text = "<span style='color:lightblue'> Tier2-Werke </span>", showarrow = FALSE, xref = "paper", yref = "paper")
       )
     )
     
