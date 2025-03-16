@@ -17,7 +17,7 @@ knitr::opts_chunk$set(echo = TRUE)
 ### Vor Beginn
 Bevor die Shiny App erstellt wird, muss zunächst die Datei `Finaler_Datensatz_Gruppe_14.csv` bereitgestellt werden. Dieser Prozess wird in einige Teilschritte unterteilt. Dabei handelt es sich um das **Filtern nach Fahrzeugen aus 2015**, dem **Zuordnen der Komponenten**, der **Zuordnung der Komponentenbestandteile** und abschließend dem **Nachverfolgen der Produktionskette**. Es ist nun so, dass in jedem dieser Schritte sowohl das *Importieren der Daten* als auch die *Datenaufbereitung* und das *Erstellen des finalen Datensatzes* stattfindet, sodass der Vorgang nicht nach diesen aufgeteilt werden kann, ohne dem eigentlichen Verlauf nicht mehr treu zu bleiben. Des Weiteren ist eine solche Gliederung sinnvoll, um den verbrauchten Arbeitsspeicher zu reduzieren und einen übersichtlichen Ablauf zu schaffen, denn teilweise werden relevante Informationen erst während des Prozesses gewonnen. Ein Beispiel aus dieser Case-Study wäre die Information, genau welche der Komponentenbestandteile importiert werden müssen. Also stellt dies sicher, dass für die jeweiligen Schritte wirklich nur die nötigsten Daten geladen werden und damit der Arbeitsspeicher möglichst wenig belastet wird. Darüber hinaus folgt diese Gliederung, wie schon angedeutet, dem genauen Verlauf, um die Datei `Finaler_Datensatz_Gruppe_14.csv` zu erzeugen.
 
-Bevor allerdings mit dem ersten Schritt begonnen wird, wird das Paket `tidyverse`, welches Pakete mit Funktionen für den gesamten Prozess beinhaltet, `readxl` und `geosphere` geladen. Damit dies rechnerunabhängig geschehen kann, wird zuerst untersucht, ob das Paket `install.load` auf dem Rechner vorhanden ist, und wenn nicht, wird der installiert. Danach werden anhand seiner Funktion `install_load` die beiden Pakete geladen bzw. installiert und dann geladen.
+Bevor allerdings mit dem ersten Schritt begonnen wird, werden die Pakete `tidyverse`, welches Pakete mit Funktionen für den gesamten Prozess beinhaltet, `readxl` und `geosphere` geladen. Damit dies rechnerunabhängig geschehen kann, wird zuerst untersucht, ob das Paket `install.load` auf dem Rechner vorhanden ist, und wenn nicht, wird der installiert. Danach werden anhand seiner Funktion `install_load` die beiden Pakete geladen bzw. installiert und dann geladen.
 
 ```{r warning = FALSE, message = FALSE}
 # Lädt die erforderlichen Pakete damit deren Funktionen im Prozesse verwendet werden können
@@ -55,8 +55,7 @@ Den Beginn des Pfades `"C:/User/.../Case_Study_Gruppe_14"` erhält `file.path()`
 Nach der Deklaration der vier Pfade werden die vier Dateien geladen. Dies geschieht mit der `read_delim()` Funktion.
 ```{r message=FALSE, warning=FALSE}
 # Speichert die Dateien jeweils in ein eigenes Data Frame und behält die Spaltennamen
-# Die Funktion erhält den Pfad an welchem die Datei auf dem PC liegt, welches Trennzeichen für die Spalten verwendet wurde
-# und die Information das die Spaltennamen behalten wurden
+# Die Funktion erhält den Pfad, an welchem die Datei auf dem PC liegt, welches Trennzeichen für die Spalten verwendet wurde, und die Information, dass die Spaltennamen behalten wurden
 Fahrzeuge_Typ11 <- read_delim(path_Typ11, ",", col_names = TRUE)
 Fahrzeuge_Typ12 <- read_delim(path_Typ12, ";", col_names = TRUE)
 Fahrzeuge_Typ21 <- read_delim(path_Typ21, ",", col_names = TRUE)
@@ -67,23 +66,22 @@ Damit ist der Import beendet.
 #### Datenaufbereitung
 Es werden zunächst die zuvor geladenen Data Frames betrachtet:
 ```{r warning=FALSE}
-# Zeigt die Struktur der Data Frames an um einen Überblick zu erhalten
-# give.attr wird auf FALSE gesetzt damit die Attribute, welche nicht benötigt werden, nicht angezeigt werden
+# Zeigt die Struktur der Data Frames an, um einen Überblick zu erhalten
+# give.attr wird auf FALSE gesetzt, damit die Attribute, die nicht benötigt werden, nicht angezeigt werden
 str(Fahrzeuge_Typ11, give.attr = FALSE)
 str(Fahrzeuge_Typ12, give.attr = FALSE)
 str(Fahrzeuge_Typ21, give.attr = FALSE)
 str(Fahrzeuge_Typ22, give.attr = FALSE)
 ```
-Bei genauer Betrachtung fallen zwei Informationen auf. Die erste ist, dass in den Data Frames `Fahrzeuge_Typ21` und `Fahrzeuge_Typ22` das Produktionsdatum nicht wie in den anderen beiden Data Frames in einer einzelnen Spalte vorliegt, sondern in Form von der Anzahl an Tage nach einem Origin-Datum, welches sich in der Spalte `Origin` befindet. Zum Filtern muss also zunächst das Produktionsdatum bestimmt werden. Die zweite Information ist, dass - abgesehen vom `Produktionsdatum` zum Filtern und der `ID_Fahrzeug` – alle anderen Spalten keine relevanten Informationen beinhalten und daher entfernt werden können. Spalten, welche theoretisch relevante Informationen wie die *Werksnummer* beinhalten, lassen sich aus der Fahrzeug-ID ableiten und müssen daher nicht erhalten werden. Was nicht ersetzt werden kann ist die Fahrzeug-ID selbst, da sich diese selbst mit den anderen Spalten nicht wiederherstellen lässt. Ohne diese lassen sich auch einige der späteren Analyseschritte nicht durchführen weswegen diese Daten ausgeschlossen werden. Es werden also nun zuerst alle überflüssigen Spalten entfernt, sowie die Zeilen ohne Fahrzeug-ID und im Fall von Fahrzeugen des Typ 21 und 22 das Produktionsdatum erstellt. Dies geschieht mit diesen beiden Funktionen:
+Bei genauer Betrachtung fallen zwei Informationen auf. Die erste ist, dass in den Data Frames `Fahrzeuge_Typ21` und `Fahrzeuge_Typ22` das Produktionsdatum nicht wie in den anderen beiden Data Frames in einer einzelnen Spalte vorliegt, sondern in Form von der Anzahl an Tage nach einem Origin-Datum, welches sich in der Spalte `Origin` befindet. Zum Filtern muss also zunächst das Produktionsdatum bestimmt werden. Die zweite Information ist, dass - abgesehen vom `Produktionsdatum` zum Filtern und der `ID_Fahrzeug` – alle anderen Spalten keine relevanten Informationen beinhalten und daher entfernt werden können. Spalten, die theoretisch relevante Informationen wie die *Werksnummer* beinhalten, lassen sich aus der Fahrzeug-ID ableiten und müssen daher nicht erhalten werden. Was nicht ersetzt werden kann, ist die Fahrzeug-ID selbst, da sich diese selbst mit den anderen Spalten nicht wiederherstellen lässt. Ohne diese lassen sich auch einige der späteren Analyseschritte nicht durchführen, weswegen diese Daten ausgeschlossen werden. Es werden also nun zuerst alle überflüssigen Spalten entfernt, sowie die Zeilen ohne Fahrzeug-ID und im Falle von Fahrzeugen des Typs 21 und 22 das Produktionsdatum erstellt.
 ```{r warning = FALSE}
-# Diese Funktion entfernt nicht relevante oder nicht verwendbare Daten da diese die Datenaufbereitung stören
-# und zudem damit Arbeitsspeicher freigegeben werden kann
+# Diese Funktion entfernt nicht relevante oder nicht verwendbare Daten, da sie die Datenaufbereitung stören und zudem Arbeitsspeicher freigegeben wird.
 cleanDataFrames_Fahrzeuge <- function(df){
     # Entferne Zeilen ohne Fahrzeug-ID
     df <- df %>%
       filter(!is.na(ID_Fahrzeug))
     
-    # Setzt die jeweilige Spalte des übergebenen Data Frames auf NULL um Arbeitsspeicher freizugeben
+    # Setzt die jeweilige Spalte des übergebenen Data Frames auf NULL, um Arbeitsspeicher freizugeben
     df$...1 <- NULL
     df$X1 <- NULL
     df$Herstellernummer <- NULL
@@ -92,17 +90,17 @@ cleanDataFrames_Fahrzeuge <- function(df){
     df$Fehlerhaft_Datum <- NULL
     df$Fehlerhaft_Fahrleistung <- NULL
     
-    # Ein letzter Aufruf damit das Data Frame zurückgegeben wird
+    # Ein letzter Aufruf, damit das Data Frame zurückgegeben wird
     df
   }
 ```
 ```{r warning = FALSE}
-# Diese Funktion bestimmt das Produktionsdatum der Fahrzeuge vom Typ 21 und Typ 22 damit nach Fahrzeugen auch dem Jahr 2015 gefiltert werden kann
+# Diese Funktion bestimmt das Produktionsdatum der Fahrzeuge vom Typ 21 und Typ 22, damit nach Fahrzeugen auch dem Jahr 2015 gefiltert werden kann
 calculateProductionDate <- function(df){
     New_df <- df %>%
-      # Erstellt eine neue Spalte mit dem Produktionsdatum in Form "DD-MM-YYYY" indem
+      # Erstellt eine neue Spalte mit dem Produktionsdatum in Form "DD-MM-YYYY", indem
       # die Anzahl der Tage als Periode auf das Origin-Datum addiert werden.
-      # Diese Variante hat den Vorteil das in der Berechnung Schaltjahre direkt berücksichtigt werden.
+      # Diese Variante hat den Vorteil, dass in der Berechnung Schaltjahre direkt berücksichtigt werden.
       mutate(Produktionsdatum = dmy(df$origin) + days(df$Produktionsdatum_Origin_01011970)) %>%
         # Anschließend werden alle Fahrzeuge aussortiert, welche nicht in 2015 hergestellt wurden, da sich diese Analyse nur auf Fahrzeuge aus dem Jahr 2015 bezieht
         filter(year(Produktionsdatum) == 2015)
@@ -112,7 +110,7 @@ calculateProductionDate <- function(df){
     New_df$origin <- NULL
     New_df$Produktionsdatum <- NULL
     
-    # Ein letzter Aufruf damit das Data Frame zurückgegeben wird
+    # Ein letzter Aufruf, damit das Data Frame zurückgegeben wird
     New_df
 }
 ```
@@ -132,43 +130,41 @@ Fahrzeuge_Typ12 <- Fahrzeuge_Typ12 %>%
 Fahrzeuge_Typ21 <- calculateProductionDate(Fahrzeuge_Typ21)
 Fahrzeuge_Typ22 <- calculateProductionDate(Fahrzeuge_Typ22)
 
-# Entfernt die Spalte Produktionsdatum werden nicht mehr benötigt und werden daher entfernt
+# Die Spalte Produktionsdatum wird nicht mehr benötigt und wird daher entfernt
 Fahrzeuge_Typ11$Produktionsdatum <- NULL
 Fahrzeuge_Typ12$Produktionsdatum <- NULL
 ```
-Damit sind alle Data Frames aufbereitet und ihre Daten werden wie sie vorliegen in den finalen Datensatz eingehen.
+Damit sind alle Data Frames aufbereitet und ihre Daten werden, wie sie vorliegen, in den finalen Datensatz eingehen.
 
-#### Erster Schritt zum erstellen des finalen Datensatzes
-Im ersten Schritt zum erstellen des finalen Datensatzes `Finaler_Datensatz_Gruppe_14.csv` werden diese vier Data Frames zu einem Data Frame `Fahrzeuge` zusammengeführt. Dies geschieht mittels der Funktion `union()`. Durch die Verwendung der `union()` Funktion werden ebenfalls Duplikate entfernt, falls ein Fahrzeug mehrmals in den Daten vorkam. Die vier Data Frames werden danach entfernt, um den Speicher wieder freizugeben.
+#### Erster Schritt zum Erstellen des finalen Datensatzes
+Im ersten Schritt zum Erstellen des finalen Datensatzes `Finaler_Datensatz_Gruppe_14.csv` werden diese vier Data Frames zu einem Data Frame `Fahrzeuge` zusammengeführt. Dies geschieht mittels der Funktion `union()`. Durch die Verwendung der `union()`-Funktion werden ebenfalls Duplikate entfernt, falls ein Fahrzeug mehrmals in den Daten vorkommt. Die vier Data Frames werden danach entfernt, um den Speicher wieder freizugeben.
 ```{r warning = FALSE}
 # Fügt die vier Data Frames zu einem zusammen
 Fahrzeuge <- union(Fahrzeuge_Typ11, Fahrzeuge_Typ12) 
 Fahrzeuge <- union(Fahrzeuge, Fahrzeuge_Typ21)
 Fahrzeuge <- union(Fahrzeuge, Fahrzeuge_Typ22)
 
-# Entfernt die Data Frames welche nicht benötigt werden um Speicher frei zu geben
+# Entfernt die Data Frames, die nicht benötigt werden, um Speicher freizugeben
 Fahrzeuge_Typ11 <- NULL
 Fahrzeuge_Typ12 <- NULL
 Fahrzeuge_Typ21 <- NULL
 Fahrzeuge_Typ22 <- NULL
 ```
-Das Data Frame `Fahrzeuge` beinhaltet nun die Fahrzeug-ID von jedem Fahrzeug, welches in 2015 hergestellt wurde. Damit ist der erste Schritt auf dem Weg zum erstellen des finalen Datensatzes abgeschlossen.
-
+Das Data Frame `Fahrzeuge` beinhaltet nun die Fahrzeug-ID von jedem Fahrzeug, welches in 2015 hergestellt wurde. Damit ist der erste Schritt zur Erstellung des finalen Datensatzes abgeschlossen..
 
 ### Zuordnen der Komponenten
 
 #### Importieren der Daten
 Für die Zuordnung der im Fahrzeug verbauten Komponenten werden erneut Daten importiert. Dafür werden die Pfade nach demselben Prinzip wie im [ersten Kapitel](#erstes-kapitel) deklariert und anschließend die Dateien jeweils in ein eigenes Data Frame geladen.
 ```{r, warning = FALSE, message = FALSE}
-# Deklarierung der Pfade um die Position der Dateien zu definieren
+# Deklarierung der Pfade
 path_Komponenten_Typ11 <- file.path(getwd(), "Data", "Fahrzeug", "Bestandteile_Fahrzeuge_OEM1_Typ11.csv")
 path_Komponenten_Typ12 <- file.path(getwd(), "Data", "Fahrzeug", "Bestandteile_Fahrzeuge_OEM1_Typ12.csv")
 path_Komponenten_Typ21 <- file.path(getwd(), "Data", "Fahrzeug", "Bestandteile_Fahrzeuge_OEM2_Typ21.csv")
 path_Komponenten_Typ22 <- file.path(getwd(), "Data", "Fahrzeug", "Bestandteile_Fahrzeuge_OEM2_Typ22.csv")
 
 # Speichert die Dateien jeweils in ein eigenes Data Frame und behält die Spaltennamen
-# Die Funktion erhält den Pfad an welchem die Datei auf dem PC liegt, welches Trennzeichen für die Spalten verwendet wurde
-# und die Information das die Spaltennamen behalten wurden
+# Die Funktion erhält den Pfad, an welchem die Datei auf dem PC liegt, welches Trennzeichen für die Spalten verwendet wurde und die Information, dass die Spaltennamen behalten werden
 Fahrzeuge_Typ11_Komponenten <- read_delim(path_Komponenten_Typ11, ";", col_names = TRUE)
 Fahrzeuge_Typ12_Komponenten <- read_delim(path_Komponenten_Typ12, ";", col_names = TRUE)
 Fahrzeuge_Typ21_Komponenten <- read_delim(path_Komponenten_Typ21, ";", col_names = TRUE)
@@ -179,30 +175,29 @@ Damit ist der Import-Schritt beendet.
 #### Datenaufbereitung
 Es werden zunächst die geladenen Data Frames betrachtet:
 ```{r warning = FALSE}
-# Zeigt die Struktur der Data Frames an um einen Überblick zu erhalten
-# give.attr wird auf FALSE gesetzt damit die Attribute, welche nicht benötigt werden, nicht angezeigt werden
+# Zeigt die Struktur der Data Frames an, um einen Überblick zu erhalten
+# give.attr wird auf FALSE gesetzt, damit die Attribute, die nicht benötigt werden, nicht angezeigt werden
 str(Fahrzeuge_Typ11_Komponenten, give.attr = FALSE)
 str(Fahrzeuge_Typ12_Komponenten, give.attr = FALSE)
 str(Fahrzeuge_Typ21_Komponenten, give.attr = FALSE)
 str(Fahrzeuge_Typ22_Komponenten, give.attr = FALSE)
 
-# Ändert den ersten Spaltennamen X1 zu ...1 damit es für alle DF einheitlich ist
+# Ändert den ersten Spaltennamen X1 zu ...1 damit es für alle Data Frames einheitlich ist
 Fahrzeuge_Typ22_Komponenten <- rename(Fahrzeuge_Typ22_Komponenten, ...1 = X1)
 ```
-Für die Analyse werden folgende Daten benötigt: die Fahrzeug-ID, die Motor-ID und die Schaltung-ID. Alle Zeilen in welchen einer dieser Informationen fehlt, können innerhalb der Analyse nicht verwendet werden, da dann die Produktionskette nicht nachverfolgt werden kann. Alle anderen Spalten der geladenen Datensätze sind ebenfalls für diese Analyse irrelevant und werden daher entfernt, um den Prozess übersichtlicher zu gestalten und nicht benötigten Arbeitsspeicher frei zu geben. Dafür wird folgende Funktion implementiert:
+Für die Analyse werden folgende Daten benötigt: die Fahrzeug-ID, die Motor-ID und die Schaltung-ID. Zeilen, in denen eine dieser Informationen fehlt, können nicht verwendet werden, da die Produktionskette sonst nicht nachverfolgt werden kann. Ferner sind alle übrigen Spalten der geladenen Datensätze für die Analyse nicht relevant und werden entfernt, um den Prozess übersichtlicher zu gestalten und Speicherplatz freizugeben. Dafür wird folgende Funktion implementiert:
 ```{r warning = FALSE}
 cleanDataFrames_Komponenten <- function(df){
-  # Entfernt alle Zeilen in denen entweder ID_Fahrzeug, ID_Motor oder ID_Schaltung fehlt, da
-  # ohne diese Informationen die Analyse für diese Fahrzeug nicht fortgesetzt werden kann
+  # Entfernt alle Zeilen, in denen entweder ID_Fahrzeug, ID_Motor oder ID_Schaltung fehlt, da ohne diese Informationen die Analyse für dieses Fahrzeug nicht fortgesetzt werden kann
   df <- df %>%
     filter(!is.na(ID_Fahrzeug) & !is.na(ID_Motor) & !is.na(ID_Schaltung))
   
-  # Setzt die jeweiligen Spalten auf NULL um Spalten zu entfernen welche keine relevanten Informationen zu besitzen
+  # Setzt die jeweiligen Spalten auf NULL, um Spalten zu entfernen, die keine relevanten Informationen besitzen
   df$...1 <- NULL
   df$ID_Karosserie <- NULL
   df$ID_Sitze <- NULL
   
-  # Ein letzter Aufruf damit das Data Frame zurückgegeben wird
+  # Ein letzter Aufruf, damit das Data Frame zurückgegeben wird
   df
 }
 
@@ -216,7 +211,7 @@ Fahrzeuge_Typ22_Komponenten <- cleanDataFrames_Komponenten(Fahrzeuge_Typ22_Kompo
 #### Zweiter Schritt zum erstellen des finalen Datensatzes
 Zunächst werden diese Data Frames zu einem zusammengefügt und die Daten per `left_join()` den Fahrzeugen aus dem Data Frame `Fahrzeuge` zugeordnet.
 ```{r warning = FALSE}
-# Es werden die vier Data Frames zu einem zusammengefasst damit alle Motor und Schaltungen den Fahrzeugen zugeordnet werden können
+# Es werden die vier Data Frames zu einem zusammengefasst, damit alle Motor und Schaltungen den Fahrzeugen zugeordnet werden können
 Komponenten <- union(Fahrzeuge_Typ11_Komponenten, Fahrzeuge_Typ12_Komponenten) 
 Komponenten <- union(Komponenten, Fahrzeuge_Typ21_Komponenten)
 Komponenten <- union(Komponenten, Fahrzeuge_Typ22_Komponenten)
@@ -224,7 +219,7 @@ Komponenten <- union(Komponenten, Fahrzeuge_Typ22_Komponenten)
 # Ordnet die Komponenten den Fahrzeugen zu, damit alle Informationen in einem Data Frame zusammengefasst sind
 Fahrzeuge <- left_join(Fahrzeuge, Komponenten, by = "ID_Fahrzeug")
 
-# Entfernt alle Data Frames welche nicht benötigt werden um Speicher frei zu geben
+# Entfernt alle Data Frames, die nicht benötigt werden, um Speicher frei zu geben
 Fahrzeuge_Typ11_Komponenten <- NULL
 Fahrzeuge_Typ12_Komponenten <- NULL
 Fahrzeuge_Typ21_Komponenten <- NULL
@@ -234,15 +229,14 @@ Komponenten <- NULL
 Das Data Frame `Fahrzeuge` beinhaltet nun die Fahrzeug-ID von jedem Fahrzeug, welches in 2015 hergestellt wurde, sowie die dazugehörige Motor- und Schaltungs-ID. Diese Informationen werden alle benötigt, um den finalen Datensatz zu erstellen.
 
 
-
 ### Zuordnung der Komponentenbestandteile
 
 #### Importieren der Daten
-Aktuell befinden sich in dem Data Frame `Fahrzeuge` die Fahrzeug-ID, Motor-ID und Schaltungs-ID aller Fahrzeuge, die in 2015 hergestellt wurden. Jetzt müssen dem Motor und der Schaltung die jeweiligen Bestandteile zu gewiesen werden. Die Datensätze dafür müssen erst noch importiert werden. Da es 16 potentiell relevante Dateien gibt, ist es sinnvoll, den bisher erstellten Datensatz zu betrachten, um mögliche Daten auszuschließen.
+Aktuell befinden sich in dem Data Frame `Fahrzeuge` die Fahrzeug-ID, Motor-ID und Schaltungs-ID aller Fahrzeuge, die in 2015 hergestellt wurden. Jetzt müssen dem Motor und der Schaltung die jeweiligen Bestandteile zugewiesen werden. Die Datensätze dafür müssen erst noch importiert werden. Da es 16 potentiell relevante Dateien gibt, ist es sinnvoll, den bisher erstellten Datensatz zu betrachten, um mögliche Daten auszuschließen.
 ```{r warning = FALSE}
 # Definiert Spaltennamen für die Aufteilung der Spalte ID_Schaltung
 neue_spalten <- c("Komponententyp_Schaltung", "Hersteller", "Werk", "Serie")
-# Erstellt neues Data Frame Fahrzeug_Komponenten_Typ aus Fahrzeuge, wobei die Spalte ID_Schaltung in vier neue aufgeteilt wird um eine Grafik zur Informationsbeschaffung zu erstellen
+# Erstellt neues Data Frame Fahrzeug_Komponenten_Typ aus Fahrzeuge, wobei die Spalte ID_Schaltung in vier neue aufgeteilt wird, um eine Grafik zur Informationsbeschaffung zu erstellen
 Fahrzeug_Komponenten_Typ <- Fahrzeuge %>%
   separate("ID_Schaltung", sep = "-", into = neue_spalten) %>%
   # Entfernt die neuen Spalten Hersteller, Werk und Serie, da diese nicht benötigt werden
@@ -250,7 +244,7 @@ Fahrzeug_Komponenten_Typ <- Fahrzeuge %>%
 
 # Definiert Spaltennamen für die Aufteilung der Spalte ID_Motor
 neue_spalten <- c("Komponententyp_Motor", "Hersteller", "Werk", "Serie")
-# Fügt dem Data Frame Fahrzeug_Komponenten_Typ die aufgeteilten Spalten von ID_Motor hinzu um eine Grafik zur Informationsbeschaffung zu erstellen
+# Fügt dem Data Frame Fahrzeug_Komponenten_Typ die aufgeteilten Spalten von ID_Motor hinzu, um eine Grafik zur Informationsbeschaffung zu erstellen
 Fahrzeug_Komponenten_Typ <- Fahrzeug_Komponenten_Typ %>%
   separate("ID_Motor", sep = "-", into = neue_spalten) %>%
   # Entfernt die neuen Spalten Hersteller, Werk und Serie, da diese nicht benötigt werden
@@ -259,21 +253,21 @@ Fahrzeug_Komponenten_Typ <- Fahrzeug_Komponenten_Typ %>%
 # Erzeugt jeweils für den Motor und die Schaltung einen Barplot
 ggplot(Fahrzeug_Komponenten_Typ, aes(x = Komponententyp_Motor)) +
   geom_bar(fill = "lightblue") +
-  labs(x = "Anzahl des verbauten Typen",
-      y = "Typ des Motors",
-      title = "Barplot welcher die verbauten Motertypen aufzählt")
+  labs(x = "Motortyp",
+      y = "Häufigkeit",
+      title = "Häufigkeit der verbauten Motertypen")
 ggplot(Fahrzeug_Komponenten_Typ, aes(x = Komponententyp_Schaltung)) +
-  geom_bar(fill = "darkgray") +
-  labs(x = "Anzahl des verbauten Typen",
-     y = "Typ der Schaltung",
-     title = "Barplot welcher die verbauten Schaltungtypen aufzählt")
+  geom_bar(fill = "seagreen3") +
+  labs(x = "Schaltungstyp",
+     y = "Häufigkeit",
+     title = "Häufigkeit der verbauten Schaltungstypen")
 
-# Entferne nicht mehr relevante Daten um Übersicht zu schaffen und Speicher freizugeben
+# Entfernt nicht mehr relevante Daten, um Übersicht zu schaffen und Speicher freizugeben
 Fahrzeug_Komponenten_Typ <- NULL
 ```
-Aus diesen Barplots lässt sich ablesen, dass für den Motor nur die Dateien für die Komponenten `K1BE1`, `K1BE2`, `K1DI1` und `K1DI2` und für die Schaltung `K3AG1`, `K3AG2`, `K3SG1` und `K3SG2` benötigt werden. Es müssen statt allen 16 Dateien folglich nur diese acht Dateien geladen werden.
+Aus diesen Barplots lässt sich ablesen, dass für den Motor nur die Dateien für die Komponenten `K1BE1`, `K1BE2`, `K1DI1` und `K1DI2` und für die Schaltung `K3AG1`, `K3AG2`, `K3SG1` und `K3SG2` benötigt werden. Statt aller 16 Dateien müssen folglich nur diese acht geladen werden.
 ```{r warning = FALSE, message = FALSE}
-# Deklarierung der Pfade um die Position der Dateien zu definieren
+# Deklarierung der Pfade
 path_Komponente_K1BE1 <- file.path(getwd(), "Data", "Komponente", "Bestandteile_Komponente_K1BE1.csv")
 path_Komponente_K1BE2 <- file.path(getwd(), "Data", "Komponente", "Bestandteile_Komponente_K1BE2.csv")
 path_Komponente_K1DI1 <- file.path(getwd(), "Data", "Komponente", "Bestandteile_Komponente_K1DI1.csv")
@@ -283,9 +277,8 @@ path_Komponente_K3AG2 <- file.path(getwd(), "Data", "Komponente", "Bestandteile_
 path_Komponente_K3SG1 <- file.path(getwd(), "Data", "Komponente", "Bestandteile_Komponente_K3SG1.csv")
 path_Komponente_K3SG2 <- file.path(getwd(), "Data", "Komponente", "Bestandteile_Komponente_K3SG2.csv")
 
-# Speichert die Dateien jeweils in ein eigenes Data Frame und behält die Spaltennamen
-# Die Funktion erhält den Pfad an welchem die Datei auf dem PC liegt, welches Trennzeichen für die Spalten verwendet wurde
-# und die Information das die Spaltennamen behalten wurden
+# Speichert die Dateien jeweils in ein eigenes Data Frame und behält die Spaltennamen.
+# Die Funktion erhält den Pfad, an welchem die Datei auf dem PC liegt, welches Trennzeichen für die Spalten verwendet wurde und die Information, dass die Spaltennamen behalten werden
 Bestandteile_K1BE1 <- read_delim(path_Komponente_K1BE1, ";", col_names = TRUE)
 Bestandteile_K1BE2 <- read_delim(path_Komponente_K1BE2, ";", col_names = TRUE)
 Bestandteile_K1DI1 <- read_delim(path_Komponente_K1DI1, ";", col_names = TRUE)
@@ -300,8 +293,8 @@ Damit ist der Import beendet.
 #### Datenaufbereitung
 Nun werden die neuen Data Frames wie in den Schritten zuvor zunächst betrachtet.
 ```{r warning = FALSE}
-# Zeigt die Struktur der Data Frames an um einen Überblick zu erhalten
-# give.attr wird auf FALSE gesetzt damit die Attribute, welche nicht benötigt werden, nicht angezeigt werden
+# Zeigt die Struktur der Data Frames an, um einen Überblick zu erhalten
+# give.attr wird auf FALSE gesetzt damit die Attribute, die nicht benötigt werden, nicht angezeigt werden
 str(Bestandteile_K1BE1, give.attr = FALSE)
 str(Bestandteile_K1BE2, give.attr = FALSE)
 str(Bestandteile_K1DI1, give.attr = FALSE)
@@ -311,33 +304,33 @@ str(Bestandteile_K3AG2, give.attr = FALSE)
 str(Bestandteile_K3SG1, give.attr = FALSE)
 str(Bestandteile_K3SG2, give.attr = FALSE)
 ```
-Damit lässt sich erkennen, dass alle `K1` Dateien vier Bestandteilspalten haben und die `K3` Dateien alle drei Bestandsteilspalten haben. Allerdings unterscheiden sich die Namen der Spalten, wodurch das Anwenden der `union()` Funktion zunächst nicht möglich ist. Deshalb werden nun die Spalten neu benannt. Dies hat keinen Einfluss auf die Daten in den Spalten selbst und da sich die Teilnummer aus der ID innerhalb der Spalte ablesen lässt, gibt es auch keinen Informationsverlust. Allerdings lassen sich nur diejenigen Zeilen verwenden, in welchem sich auch die ID der Bestandteile der verwendeten Komponente befinden. Komplett leere Zeilen werden damit direkt mit aussortiert. Zudem wird hier die Indexspalte entfernt, weil diese nicht in der Analyse benötigt wird und damit Speicher freigegeben werden kann. Für diesen Prozess werden folgende zwei Funktionen definiert.
+Damit lässt sich erkennen, dass alle `K1`- bzw. `K3`-Dateien vier bzw. drei Bestandteilspalten haben. Allerdings unterscheiden sich die Namen der Spalten, wodurch das Anwenden der `union()` Funktion zunächst nicht möglich ist. Deshalb werden nun die Spalten neu benannt. Dies hat keinen Einfluss auf die Daten in den Spalten selbst und, da sich die Teilnummer aus der ID innerhalb der Spalte ablesen lässt, gibt es auch keinen Informationsverlust. Allerdings lassen sich nur diejenigen Zeilen verwenden, in welchem sich auch die ID der Bestandteile der verwendeten Komponente befinden. Komplett leere Zeilen werden damit direkt mit aussortiert. Zudem wird hier die Indexspalte entfernt, weil diese nicht in der Analyse benötigt wird und damit Speicher freigegeben werden kann.
 ```{r message = FALSE, warning = FALSE}
 # Definiert neue Spaltennamen zum Anwenden der union()-Funktion
 new_col_names_schaltung <- c("X1", "T1_Schaltung", "T2_Schaltung", "T3_Schaltung", "ID_Schaltung")
 new_col_names_motor <- c("X1", "T1_Motor", "T2_Motor", "T3_Motor", "T4_Motor", "ID_Motor")
 
-# Definiere die beiden Funktionen
+# Definierung der beiden Funktionen
 cleanDataFrames_Schaltung <- function(df, spaltennamen){
-  # Neuzuweisung der Spaltennamen zur späteren zusammenführung der Dataframes
+  # Neuzuweisung der Spaltennamen zur späteren Zusammenführung der Data Frames
   colnames(df) <- spaltennamen
   
-  # Entfernt nicht verwendbare Daten, da die Auswertung für diese Daten nicht erfolgen kann
+  # Entfernt nicht verwendbare Daten, da die Auswertung dieser nicht erfolgen kann
   df <- df %>%
     filter(!is.na(ID_Schaltung) & !is.na(T1_Schaltung) & !is.na(T2_Schaltung) & !is.na(T3_Schaltung))
   
-  # Entfernt die Indexspalte, da diese nicht benötigt werden
+  # Entfernt die Indexspalte, da diese nicht benötigt wird
   df$X1 <- NULL
   
-  # Ein letzter Aufruf damit das Data Frame zurückgegeben wird
+  # Ein letzter Aufruf, damit das Data Frame zurückgegeben wird
   df
 }
 
 cleanDataFrames_Motor <- function(df, spaltennamen){
-  # Neuzuweisung der Spaltennamen zur späteren zusammenführung der Dataframes
+  # Neuzuweisung der Spaltennamen zur späteren Zusammenführung der Dataframes
   colnames(df) <- spaltennamen
   
-  # Entfernt nicht verwendbare Daten, da die Auswertung für diese Daten nicht erfolgen kann
+  # Entfernt nicht verwendbare Daten, da die Auswertung dieser nicht erfolgen kann
   df <- df %>%
     filter(!is.na(ID_Motor) & !is.na(T1_Motor) & !is.na(T2_Motor) & !is.na(T3_Motor) & !is.na(T4_Motor))
   
@@ -360,7 +353,7 @@ Bestandteile_K3SG2 <- cleanDataFrames_Schaltung(Bestandteile_K3SG2, new_col_name
 ```
 Damit sind diese Datensätze gesäubert und aufbereitet. Der nächste Schritt zu Erstellung des finalen Datensatzes kann nun durchgeführt werden.
 
-#### Dritter Schritt zum erstellen des finalen Datensatzes
+#### Dritter Schritt zum Erstellen des finalen Datensatzes
 Zu beginn werden die Data Frames jeweil zu einem zusammengefügt.
 ```{r message = FALSE, warning = FALSE}
 # Fügt alle Data Frames zu einem zusammen
@@ -376,17 +369,17 @@ Bestandteile_Schaltung <- union(Bestandteile_Schaltung, Bestandteile_K3SG2)
 ```
 Diese Daten werden dann dem Data Frame `Fahrzeuge` hinzugefügt. Dabei werden die Motorbestandteile den Motoren zugeordnet und die Schaltungsbestandteile den Schaltungen.
 ```{r message=FALSE, warning=FALSE}
-# Ordnet die Motorbestandteile den Motoren der Fahrzeugen zugeordnet
+# Ordnet die Motorbestandteile den Motoren der Fahrzeuge zu
 Fahrzeuge <- Fahrzeuge %>%
   left_join(Bestandteile_Motor, by = "ID_Motor")
 
-# Ordnet die Motorbestandteile den Schlatungen der Fahrzeugen zugeordnet
+# Ordnet die Motorbestandteile den Schlatungen der Fahrzeuge zu
 Fahrzeuge <- Fahrzeuge %>%
   left_join(Bestandteile_Schaltung, by = "ID_Schaltung")
 ```
 Damit befinden sich in dem Data Frame `Fahrzeuge` die IDs von allen auswertbaren Fahrzeugen, die in 2015 produziert wurden, sowie die IDs der verbauten Motoren und Schaltungen und die IDs derer Bestandteile. Abschließend werden alle nicht mehr benötigten Data Frames entfernt.
 ```{r message=FALSE, warning=FALSE}
-# Leert die Data Frames damit der Speicher freigegeben wird.
+# Leert die Data Frames, damit der Speicher freigegeben wird
 Bestandteile_Motor <- NULL
 Bestandteile_Schaltung <- NULL
 Bestandteile_K1BE1 <- NULL
@@ -408,9 +401,9 @@ In diesem Teilschritt werden allen Schritten in der Produktionskette bis zum Ver
 #### Standort der Werke
 
 ##### Importieren der Daten
-Zunächst werden die Dateien geladen, welche die Informationen der verschiedenen Werke beinhalten. Da in den Tier2-Werken die Bestandteile hergestellt werden, in den Tier1-Werken die Komponenten aus den Bestandteilen hergestellt werden und in den OEM-Werken die Fahrzeuge aus den Komponenten müssen alle drei Dateien importiert werden.
+Zunächst werden die Dateien geladen, welche die Informationen der verschiedenen Werke beinhalten. Da in den Tier2-Werken die Bestandteile, in den Tier1-Werken die Komponenten aus den Bestandteilen und in den OEM-Werken die Fahrzeuge aus den Komponenten hergestellt werden, müssen alle drei Dateien importiert werden.
 ```{r message=FALSE, warning=FALSE}
-# Deklarierung der Pfade um die Position der Dateien zu definieren
+# Deklarierung der Pfade
 path_Werke_OEM <- file.path(getwd(), "Data", "Geodaten", "OEM_Werke_2017-07-04_TrR.csv")
 path_Werke_Tier1 <- file.path(getwd(), "Data", "Geodaten", "Tier1_Werke_2017-07-11_v1.2_TrR.csv")
 path_Werke_Tier2 <- file.path(getwd(), "Data", "Geodaten", "Tier2_Werke_2017-07-11_v1.2_TrR.csv")
@@ -423,15 +416,15 @@ Tier2_Werke <- read_delim(path_Werke_Tier2, ";", col_names = TRUE, locale = loca
 ```
 
 ##### Datenaufbereitung
-Zur weiteren Verwendung werden diese Data Frames erstmal betrachtet.
+Für die weitere Verwendung werden diese Data Frames zunächst betrachtet.
 ```{r warning=FALSE}
-# Zeigt die Struktur der Data Frames an um einen Überblick zu erhalten
+# Zeigt die Struktur der Data Frames an, um einen Überblick zu erhalten
 # give.attr wird auf FALSE gesetzt damit die Attribute, welche nicht benötigt werden, nicht angezeigt werden
 str(OEM_Werke, give.attr = FALSE)
 str(Tier1_Werke, give.attr = FALSE)
 str(Tier2_Werke, give.attr = FALSE)
 ```
-Es wird direkt auffällig das beim Data Frame `Tier2_Werke` einige komplett leere Spalten existieren. Diese müssen vor der weiteren Bearbeitung zuerst bereinigt werden. Dafür werden zunächst die Spaltennamen geändert, damit die Umlaute entfernt werden und die Daten sinnvoll gesäubert werden können. Zudem treten in manchen Spaltennamen unnötige Leerzeichen auf. Diese werden entfernt, um später die drei Data Frames zu einem zusammenzufügen. Außerdem handelt es sich bei den Einträgen der Spalte *Werk* des Data Frames `OEM_Werke` um *character* und nicht *numerics*, da sich vor der Zahl jeweils noch der Buchstabe "O" befindet. Damit sich die Data Frames später zusammenfügen lassen, müssen die Spalten denselben Variablentypen besitzen, weshalb hier der Buchstabe "O" aus den Einträgen entfernt wird und in den anderen beiden Data Frames der Spalteninhalt zu *character* umgewandelt wird. Die Wahl dieses Lösungsansatzes hat einen weiteren Grund, da das "O" auch nicht in der Werknummer innerhalb der `Fahrzeug-ID` auftritt und die Fahrzeug-ID als *character* gespeichert ist. Zudem ist es für den *Tidy*-Prozess sinnvoll die Spalte `PLZ` in allen drei Data Frames als *numeric* zu speicher. Aufgrund der Tatsache das es sich hier um 3 Data Frames mit unterschiedlichen Problemen handelt wird der *Tidy*-Prozess diesmal nicht als Funktion implementiert.
+Es fällt auf, dass bei dem Data Frame `Tier2_Werke` einige komplett leere Spalten existieren. Diese müssen vor der weiteren Bearbeitung zuerst bereinigt werden. Dafür werden zunächst die Spaltennamen geändert, damit die Umlaute entfernt werden und die Daten sinnvoll gesäubert werden können. Zudem treten in manchen Spaltennamen unnötige Leerzeichen auf. Diese werden entfernt, um später die drei Data Frames zu einem zusammenzufügen. Außerdem handelt es sich bei den Einträgen der Spalte *Werk* des Data Frames `OEM_Werke` um *character* und nicht *numerics*, da sich vor der Zahl jeweils noch der Buchstabe "O" befindet. Damit sich die Data Frames später zusammenfügen lassen, müssen die Spalten denselben Variablentypen besitzen, weshalb hier der Buchstabe "O" aus den Einträgen entfernt wird und in den anderen beiden Data Frames der Spalteninhalt zu *character* umgewandelt wird. Die Wahl dieses Lösungsansatzes hat einen weiteren Grund, da das "O" auch nicht in der Werknummer innerhalb der `Fahrzeug-ID` auftritt und die Fahrzeug-ID als *character* gespeichert ist. Zudem ist es für den *Tidy*-Prozess sinnvoll, die Spalte `PLZ` in allen drei Data Frames als *numeric* zu speichern. Aufgrund der Tatsache, dass es sich hier um drei Data Frames mit unterschiedlichen Problemen handelt, wird der *Tidy*-Prozess diesmal nicht als Funktion implementiert.
 ```{r message=FALSE, warning=FALSE}
 # Entfernt den Umlaut aus dem Spaltennamen, indem ein neuer zugewiesen wird
 colnames(Tier1_Werke)[5] <- "Laengengrad"
@@ -455,9 +448,9 @@ Zuerst wird `Tier2_Werke` gesäubert, da Spalten, die nur `NA` als Eintrag besit
 Tier2_Werke <- Tier2_Werke %>%
   select(where(~ !all(is.na(.))))
 ```
-Ähnlich lassen sich auch alle Zeilen entfernen, welche nur aus `NA` bestehen, beziehungsweise welche aufgrund dem Fehlen von relevanten Daten nicht ausgewertet werden können. Es ist potentiell möglich mithilfe anderer Datensätze einem Werk die fehlenden Daten zuzuordnen, wenn entweder die PLZ, der Ortsname oder Längen- und Breitengrad vorhanden sind, daher werden diese Daten zunächst erhalten. Damit dies geschehen kann müssen die leeren Strings in der Spalte `ORT` durch `NA` ersetzt werden.
+Ähnlich lassen sich auch alle Zeilen entfernen, welche nur aus `NA` bestehen, beziehungsweise welche aufgrund des Fehlens von relevanten Daten nicht ausgewertet werden können. Es ist potentiell möglich, mithilfe anderer Datensätze einem Werk die fehlenden Daten zuzuordnen, wenn entweder die PLZ, der Ortsname oder Längen- und Breitengrad vorhanden sind. Daher werden diese Daten zunächst erhalten. Damit dies geschehen kann, müssen die leeren Strings in der Spalte `ORT` durch `NA` ersetzt werden.
 ```{r warning=FALSE}
-# Wandele leere strings in der Spalte ORT mit NA ersetzt
+# Ersetzt leere Strings in der Spalte ORT mit NA
 OEM_Werke <- OEM_Werke %>%
   mutate(ORT = na_if(ORT, ""))
 Tier1_Werke <- Tier1_Werke %>%
@@ -473,23 +466,23 @@ Tier2_Werke <- Tier2_Werke %>%
 OEM_Werke <- OEM_Werke %>%
   filter(!is.na(Werk) & (!is.na(PLZ) | !is.na(ORT) | (!is.na(Breitengrad) & !is.na(Breitengrad))))
 
-# Betrachte die Data Frames erneut, diesmal mit summary für Spalten mit dem Typ numeric die Anzahl an NA angibt
+# Betrachte die Data Frames erneut, diesmal mit summary(), um für numeric Spalten die Anzahl an NA anzuzeigen
 summary(OEM_Werke)
 summary(Tier1_Werke)
 summary(Tier2_Werke)
 ```
-Dadurch ist jetzt bekannt das es keine *NA* mehr in den Spalten `PLZ`, `Werk`, `Breitengrad` und `Laengengrad` allerdings lässt sich diese Information nicht für die Spalte `ORT` ablesen. Dies muss gesondert abgefragt werden.
+Dadurch ist jetzt bekannt, dass es keine *NA* mehr in den Spalten `PLZ`, `Werk`, `Breitengrad` und `Laengengrad` gibt. Allerdings lässt sich diese Information nicht für die Spalte `ORT` ablesen. Dies muss gesondert abgefragt werden.
 ```{r warning=FALSE}
-# Überprüfe ob in der ORT Spalte in OEM_Werke ein NA ist
+# Überprüft, ob in der ORT Spalte in OEM_Werke ein NA ist
 if (anyNA(OEM_Werke$ORT)) print("In der Spalte ORT im Data Frame OEM_Werke gibt es mind. ein NA") else print("In der Spalte ORT im Data Frame OEM_Werke gibt es kein NA")
 
-# Überprüfe ob in der ORT Spalte in Tier1_Werke ein NA ist
+# Überprüft, ob in der ORT Spalte in Tier1_Werke ein NA ist
 if (anyNA(Tier1_Werke$ORT)) print("In der Spalte ORT im Data Frame Tier1_Werke gibt es mind. ein NA") else print("In der Spalte ORT im Data Frame Tier1_Werke gibt es kein NA")
 
-# Überprüfe ob in der ORT Spalte in Tier2_Werke ein NA ist
+# Überprüft, ob in der ORT Spalte in Tier2_Werke ein NA ist
 if (anyNA(Tier2_Werke$ORT)) print("In der Spalte ORT im Data Frame Tier2_Werke gibt es mind. ein NA") else print("In der Spalte ORT im Data Frame Tier2_Werke gibt es kein NA")
 ```
-Damit müssen keine Daten nachträglich ergänzt werden und es kann beinah die Erstellung des finalen Datensatzes fortgesetzt werden. Allerdings wird noch die Spalte `PLZ` entfernt, da diese nicht mehr benötigt wird und damit später nicht entfernt werden müssen, sowie die Einträge der Spalte `ORT` um diese einheitlich zu machen. Außerdem ist der die Werksnummer im Data Frame `Fahrzeuge` als *charachter* vorhanden. Daher muss die Spalte Werk hier noch in *character* umgewandelt werden damit die Spalten kompatible sind.
+Damit müssen keine Daten nachträglich ergänzt werden und es kann beinah die Erstellung des finalen Datensatzes fortgesetzt werden. Allerdings wird noch die Spalte `PLZ` entfernt, da diese nicht mehr benötigt wird und damit später nicht entfernt werden muss, sowie die Einträge der Spalte `ORT`, um diese einheitlich zu machen. Außerdem ist die Werksnummer im Data Frame `Fahrzeuge` als *character* vorhanden. Daher muss die Spalte `Werk` hier noch in *character* umgewandelt werden, damit die Spalten kompatible sind.
 
 ```{r warning=FALSE, message=FALSE}
 # Die Spalte PLZ entfernen
@@ -502,29 +495,28 @@ Tier1_Werke$ORT <- toupper(Tier1_Werke$ORT)
 Tier2_Werke$ORT <- toupper(Tier2_Werke$ORT)
 OEM_Werke$ORT <- toupper(OEM_Werke$ORT)
 
-# Umwandlung in character für kompatibilität
+# Umwandlung in character für Kompatibilität
 Tier1_Werke$Werk <- as.character(Tier1_Werke$Werk)
 Tier2_Werke$Werk <- as.character(Tier2_Werke$Werk)
 OEM_Werke$Werk <- as.character(OEM_Werke$Werk)
 ```
-Damit sind die drei Datensätze aufbereitet und es lässt sich weiter am finalten Datensatz arbeiten.
+Damit sind die drei Datensätze aufbereitet und es lässt sich weiter am finalen Datensatz arbeiten.
 
-
-##### Vierter Schritt zum erstellen des finalen Datensatzes
-Jetzt werden die Informationen aus dem Data Frame `Werke` den jeweiligen Fahrzeugen, Komponenten und Bestandteilen zugeordnet. Dafür müssen zuerst die IDs in ihre Bestandteile aufgeteilt werden. Dafür wird folgende Funktion implementiert und auf alle IDs angewendet.
+##### Vierter Schritt zum Erstellen des finalen Datensatzes
+Jetzt werden die Informationen aus dem Data Frame `Werke` den jeweiligen Fahrzeugen, Komponenten und Bestandteilen zugeordnet. Dafür müssen zuerst die IDs in ihre Bestandteile aufgeteilt werden. Es wird hierfür folgende Funktion defininiert und auf alle IDs angewendet.
 ```{r warning=FALSE, message=FALSE}
-# Diese Funktion spaltet die ID in der jeweiligen Spalte auf um das Werk in welchem das Bauteil oder Fahrzeug produziert wurde zu extrahieren.
-# Die Option die aufgetrennte Spalte zu behalten wird übergeben da die Fahrzeug-ID für den finalen Daten satz erhalten bleiben muss
-get_Werk <- function(df, collum, z) {
-  # Erstellt die neuen Spaltennamen für die Spalten welche bei der Auftrennung entstehen
+# Diese Funktion spaltet die ID in der jeweiligen Spalte auf, um das Werk, in welchem das Bauteil oder Fahrzeug produziert wurde, zu extrahieren.
+# Die Option, die aufgetrennte Spalte zu behalten, wird übergeben, da die Fahrzeug-ID für den finalen Datensatz erhalten bleiben muss
+get_Werk <- function(df, column, z) {
+  # Erstellt die neuen Spaltennamen für die Spalten, die bei der Auftrennung entstehen
   spalten <- c("Bauteil", "Hersteller", "Werk", "Serie")
-  neue_spalten <- paste0(collum, "_", spalten)
+  neue_spalten <- paste0(column, "_", spalten)
   
-  # Trennt die übergebene Spalte y in die neuen Spalten auf um das Werk zu erhalten
+  # Trennt die übergebene Spalte y in die neuen Spalten auf, um das Werk zu erhalten
   # z = TRUE führt dazu, dass y entfernt wird
   df <- df %>%
-    separate(collum, sep = "-", into = neue_spalten, remove = z) %>%
-    # Entfernt Bauteil, Hersteller & Serie da diese Informationen nicht benötigt werden
+    separate(column, sep = "-", into = neue_spalten, remove = z) %>%
+    # Entfernt Bauteil, Hersteller & Serie, da diese Informationen nicht benötigt werden
     select(-all_of(neue_spalten[c(1, 2, 4)]))  
   
   # Ein letzter Aufruf damit das Data Frame zurückgegeben wird
@@ -542,19 +534,19 @@ Fahrzeuge <- get_Werk(Fahrzeuge, "T1_Schaltung", TRUE)
 Fahrzeuge <- get_Werk(Fahrzeuge, "T2_Schaltung", TRUE)
 Fahrzeuge <- get_Werk(Fahrzeuge, "T3_Schaltung", TRUE)
 
-# Damit die Spalte ID_Fahrzeuge erhaltenbleibt wird hier für die Variable z der Wert FALSE übergeben
+# Damit die Spalte ID_Fahrzeuge erhalten bleibt, wird hier für die Variable z der Wert FALSE übergeben
 Fahrzeuge <- get_Werk(Fahrzeuge, "ID_Fahrzeug", FALSE)
 ```
-Anschließend kann die Information in welchem Ort das Werk, welches das gewisse Bauteil bzw. Fahrzeug produziert hat, inklusive Breiten- und Längengrad zugeordnet werden. Da dieser Vorgang für jede Spalte im Data Frame `Fahrzeuge`, mit Ausnahme der Fahrzeug-ID, geschehen muss wird dafür eine Funktion implementiert:
+Anschließend kann die Information, in welchem Ort das Werk, welches das gewisse Bauteil bzw. Fahrzeug produziert hat, inklusive Breiten- und Längengrad zugeordnet werden. Da dieser Vorgang für jede Spalte im Data Frame `Fahrzeuge`, mit Ausnahme der Fahrzeug-ID, geschehen muss, wird dafür eine Funktion implementiert:
 ```{r warning=FALSE}
-get_coords <- function(df, Werk_df, collum){
-  # Erstellt neue Spaltennamen und weist diese dem Data Frame Werk_df zu. Die Namen sind abhängig von der Objekt in collum, die übergeben wird
-  neue_spalten <- c(paste0(collum, "_ORT"), collum , paste0(collum, "_Breitengrad"), paste0(collum, "_Laengengrad"))
+get_coords <- function(df, Werk_df, column){
+  # Erstellt neue Spaltennamen und weist diese dem Data Frame Werk_df zu. Die Namen sind abhängig von dem Objekt in column, die übergeben wird
+  neue_spalten <- c(paste0(column, "_ORT"), column , paste0(column, "_Breitengrad"), paste0(column, "_Laengengrad"))
   colnames(Werk_df) <- neue_spalten
   
   # Fügt die jeweiligen Ortsnamen-, Breitengrad- und Längengrad-Einträge dem Data Frame Fahrzeuge hinzu, damit diese in der Auswertung der Daten verwendet werden können
   df <- df %>%
-    left_join(Werk_df, by = collum)
+    left_join(Werk_df, by = column)
   
   # Ein letzter Aufruf damit das Data Frame zurückgegeben wird
   df
