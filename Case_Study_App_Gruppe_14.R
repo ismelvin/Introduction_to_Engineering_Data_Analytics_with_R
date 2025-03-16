@@ -1,5 +1,5 @@
 # Liste der benötigten Pakete
-required_packages <- c("shiny", "leaflet", "readr","shinythemes","geosphere","dplyr", "tidyr", "ggplot2", "plotly", "data.table", "DT")
+required_packages <- c("shiny", "leaflet", "readr", "shinythemes", "geosphere", "dplyr", "tidyr", "ggplot2", "plotly", "data.table", "DT")
 
 # Überprüfen und installieren (falls notwendig)
 for (pkg in required_packages) {
@@ -7,9 +7,13 @@ for (pkg in required_packages) {
     if (!requireNamespace(pkg, quietly = TRUE)) {
       install.packages(pkg, quiet = TRUE)
     }
-    library(pkg, character.only = TRUE, quietly = TRUE, warn.conflicts = FALSE)
+    # Suppress package startup messages
+    suppressPackageStartupMessages(library(pkg, character.only = TRUE, quietly = TRUE, warn.conflicts = FALSE))
   }))
 }
+
+# Suppress Rtools warning
+options(install.packages.compile.from.source = "never")
 
 path0 <- file.path(getwd(), "Finaler_datensatz_Gruppe_14.csv")
 Fahrzeug_Daten <- read_delim(path0, ";", col_names = TRUE, show_col_types = FALSE)
