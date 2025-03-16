@@ -15,9 +15,9 @@ knitr::opts_chunk$set(echo = TRUE)
 ## Erstellen des Datensatzes
 
 ### Vor Beginn
-Bevor die Shiny App erstellt wird, muss zunächst die Datei `Finaler_Datensatz_Gruppe_14.csv` geschafft werden. Dieser Prozess wird in einige Teilschritte unterteilt. Dabei handelt es sich um das **Filtern nach Fahrzeugen aus 2015**, dem **Zuordnen der Komponenten**, der **Zuordnung der Komponentenbestandteile** und abschließend dem **Nachverfolgen der Produktionskette**. In jedem dieser Schritte findet Teileweise das *Importieren der Daten*, die *Datenaufbereitung* und das *Erstellen des finalen Datensatzes* statt. Der Prozess wird aufgeteilt, um den verbrauchten Arbeitsspeicher zu reduzieren und einen übersichtlichen Ablauf zu schaffen, denn teilweise werden relevante Informationen erst während des Prozesses gewonnen. Ein Beispiel aus dieser Case-Study wäre die Information welcher der Komponentenbestandteile importiert werden müssen. Zudem stellt dies sicher das für die jeweiligen Schritte wirklich nur die nötigsten Daten geladen sind und damit der Arbeitsspeicher möglichst wenig belastet wird. Weiterführend hat dies den Effekt das der Code in exakt der Reihenfolge sich befindet, in welcher er sein muss um die Datei `Finaler_Datensatz_Gruppe_14.csv` zu erzeugen.
+Bevor die Shiny App erstellt wird, muss zunächst die Datei `Finaler_Datensatz_Gruppe_14.csv` bereitgestellt werden. Dieser Prozess wird in einige Teilschritte unterteilt. Dabei handelt es sich um das **Filtern nach Fahrzeugen aus 2015**, dem **Zuordnen der Komponenten**, der **Zuordnung der Komponentenbestandteile** und abschließend dem **Nachverfolgen der Produktionskette**. Es ist nun so, dass in jedem dieser Schritte sowohl das *Importieren der Daten* als auch die *Datenaufbereitung* und das *Erstellen des finalen Datensatzes* stattfindet, sodass der Vorgang nicht nach diesen aufgeteilt werden kann, ohne dem eigentlichen Verlauf nicht mehr treu zu bleiben. Des Weiteren ist eine solche Gliederung sinnvoll, um den verbrauchten Arbeitsspeicher zu reduzieren und einen übersichtlichen Ablauf zu schaffen, denn teilweise werden relevante Informationen erst während des Prozesses gewonnen. Ein Beispiel aus dieser Case-Study wäre die Information, genau welche der Komponentenbestandteile importiert werden müssen. Also stellt dies sicher, dass für die jeweiligen Schritte wirklich nur die nötigsten Daten geladen werden und damit der Arbeitsspeicher möglichst wenig belastet wird. Darüber hinaus folgt diese Gliederung, wie schon angedeutet, dem genauen Verlauf, um die Datei `Finaler_Datensatz_Gruppe_14.csv` zu erzeugen.
 
-Bevor allerdings mit dem ersten Schritt begonnen wird, wird das Paket `tidyverse`, welches Pakete mit Funktionen für den gesamten Prozess beinhaltet, `readxl` und `geosphere` geladen. Damit dies rechnerunabhängig geschehen kann, wird zuerst untersucht, ob das Paket `install.load` auf dem Rechner vorhanden ist und wenn nicht, wird der installiert. Danach werden anhand seiner Funktion `install_load` die beiden Pakete geladen bzw. installiert und dann geladen.
+Bevor allerdings mit dem ersten Schritt begonnen wird, wird das Paket `tidyverse`, welches Pakete mit Funktionen für den gesamten Prozess beinhaltet, `readxl` und `geosphere` geladen. Damit dies rechnerunabhängig geschehen kann, wird zuerst untersucht, ob das Paket `install.load` auf dem Rechner vorhanden ist, und wenn nicht, wird der installiert. Danach werden anhand seiner Funktion `install_load` die beiden Pakete geladen bzw. installiert und dann geladen.
 
 ```{r warning = FALSE, message = FALSE}
 # Lädt die erforderlichen Pakete damit deren Funktionen im Prozesse verwendet werden können
@@ -155,7 +155,6 @@ Fahrzeuge_Typ22 <- NULL
 Das Data Frame `Fahrzeuge` beinhaltet nun die Fahrzeug-ID von jedem Fahrzeug, welches in 2015 hergestellt wurde. Damit ist der erste Schritt auf dem Weg zum erstellen des finalen Datensatzes abgeschlossen.
 
 
-
 ### Zuordnen der Komponenten
 
 #### Importieren der Daten
@@ -232,7 +231,7 @@ Fahrzeuge_Typ21_Komponenten <- NULL
 Fahrzeuge_Typ22_Komponenten <- NULL
 Komponenten <- NULL
 ```
-Das Data Frame `Fahrzeuge` beinhaltet nun die Fahrzeug-ID von jedem Fahrzeug, welches in 2015 hergestellt wurde, sowie die dazugehörige Motor-ID und dazugehörige Schaltungs-ID. Diese Informationen werden alle benötigt um den finalen Datensatz zu erstellen.
+Das Data Frame `Fahrzeuge` beinhaltet nun die Fahrzeug-ID von jedem Fahrzeug, welches in 2015 hergestellt wurde, sowie die dazugehörige Motor- und Schaltungs-ID. Diese Informationen werden alle benötigt, um den finalen Datensatz zu erstellen.
 
 
 
@@ -312,7 +311,7 @@ str(Bestandteile_K3AG2, give.attr = FALSE)
 str(Bestandteile_K3SG1, give.attr = FALSE)
 str(Bestandteile_K3SG2, give.attr = FALSE)
 ```
-Damit lässt sich erkennen, dass alle K1 Dateien vier Bestandsteilspalten haben und die K3 Dateien alle drei Bestandsteilspalten haben. Allerdings unterscheiden sich die Namen der Spalten, wodurch das Anwenden der `union()` Funktion zunächst nicht möglich ist. Deshalb werden nun die Spalten neu benannt. Dies hat keinen Einfluss auf die Daten in den Spalten selbst und da sich die Teilnummer aus der ID innerhalb der Spalte ablesen lässt, gibt es auch keinen Informationsverlust. Allerdings lassen sich nur diejenigen Zeilen verwenden, in welchem sich auch die ID der Bestandteile der verwendeten Komponente befinden. Komplett leere Zeilen werden damit direkt mit aussortiert. Zudem wird hier die Indexspalte entfernt, weil diese nicht in der Analyse benötigt wird und damit Speicher freigegeben werden kann. Für diesen Prozess werden folgende zwei Funktionen definiert.
+Damit lässt sich erkennen, dass alle `K1` Dateien vier Bestandteilspalten haben und die `K3` Dateien alle drei Bestandsteilspalten haben. Allerdings unterscheiden sich die Namen der Spalten, wodurch das Anwenden der `union()` Funktion zunächst nicht möglich ist. Deshalb werden nun die Spalten neu benannt. Dies hat keinen Einfluss auf die Daten in den Spalten selbst und da sich die Teilnummer aus der ID innerhalb der Spalte ablesen lässt, gibt es auch keinen Informationsverlust. Allerdings lassen sich nur diejenigen Zeilen verwenden, in welchem sich auch die ID der Bestandteile der verwendeten Komponente befinden. Komplett leere Zeilen werden damit direkt mit aussortiert. Zudem wird hier die Indexspalte entfernt, weil diese nicht in der Analyse benötigt wird und damit Speicher freigegeben werden kann. Für diesen Prozess werden folgende zwei Funktionen definiert.
 ```{r message = FALSE, warning = FALSE}
 # Definiert neue Spaltennamen zum Anwenden der union()-Funktion
 new_col_names_schaltung <- c("X1", "T1_Schaltung", "T2_Schaltung", "T3_Schaltung", "ID_Schaltung")
@@ -375,7 +374,7 @@ Bestandteile_Schaltung <- union(Bestandteile_K3AG1, Bestandteile_K3AG2)
 Bestandteile_Schaltung <- union(Bestandteile_Schaltung, Bestandteile_K3SG1)
 Bestandteile_Schaltung <- union(Bestandteile_Schaltung, Bestandteile_K3SG2)
 ```
-Diese Daten werden dann dem Data Frame `Fahrzeuge` hinzugefügt. Dabei werden die Motorbestanteile den Motoren zugeordnet und die Schaltungsbestandteile den Schaltungen.
+Diese Daten werden dann dem Data Frame `Fahrzeuge` hinzugefügt. Dabei werden die Motorbestandteile den Motoren zugeordnet und die Schaltungsbestandteile den Schaltungen.
 ```{r message=FALSE, warning=FALSE}
 # Ordnet die Motorbestandteile den Motoren der Fahrzeugen zugeordnet
 Fahrzeuge <- Fahrzeuge %>%
@@ -385,7 +384,7 @@ Fahrzeuge <- Fahrzeuge %>%
 Fahrzeuge <- Fahrzeuge %>%
   left_join(Bestandteile_Schaltung, by = "ID_Schaltung")
 ```
-Damit befinden sich in dem Data Frame `Fahrzeuge` die ID's von allen auswertbaren Fahrzeugen, welche in 2015 produziert wurden, sowie die ID's der verbauten Motoren und Schaltungen sowie die ID's derer Bestandteile. Abschließend werden alle nicht mehr benötigten Data Frames entfernt.
+Damit befinden sich in dem Data Frame `Fahrzeuge` die IDs von allen auswertbaren Fahrzeugen, die in 2015 produziert wurden, sowie die IDs der verbauten Motoren und Schaltungen und die IDs derer Bestandteile. Abschließend werden alle nicht mehr benötigten Data Frames entfernt.
 ```{r message=FALSE, warning=FALSE}
 # Leert die Data Frames damit der Speicher freigegeben wird.
 Bestandteile_Motor <- NULL
@@ -633,7 +632,7 @@ Gemeinden$Breitengrad <- NULL
 PLZ_Bundeslaender$Kreis <- NULL
 PLZ_Bundeslaender$Typ <- NULL
 ```
-Und anschließend alle Daten welche sich nicht auswerten lassen.
+Und anschließend alle Daten, welche sich nicht auswerten lassen.
 ```{r warning = FALSE}
 # Entferne alle nicht auswertbaren Daten aus dem Data Frame Zulassungen
 Zulassungen <- Zulassungen %>%
@@ -698,7 +697,7 @@ Fahrzeuge <- Fahrzeuge %>%
 # Die Spalte PLZ wird nicht länger benötigt und wird daher entfernt
 Fahrzeuge$PLZ_Zulassung <- NULL
 ```
-Nun ist bekammt in welchem Bundeland das Fahrzeug zugelassen wurde und damit auch über welches Verteilerzentrum es verkauft wurde. Um die korrekte Landeshauptstadt zu bestimmen, benötigen wird allerdings zunächst das Data Frame, welches die Informationen der Verteilerzentren beinhaltet, benötigt.
+Nun ist bekannt, in welchem Bundesland das Fahrzeug zugelassen wurde und damit auch über welches Verteilerzentrum es verkauft wurde. Um die korrekte Landeshauptstadt zu bestimmen, wird allerdings zunächst das Data Frame benötigt, welches die Informationen der Verteilerzentren beinhaltet.
 ```{r warning=FALSE, message=FALSE}
 # Definiere die Spalten des neuen Data Frames
 Bundesland <- c("Baden-Württemberg", "Bayern", "Berlin", "Brandenburg", "Bremen", "Hamburg", "Hessen", "Mecklenburg-Vorpommern", "Niedersachsen", "Nordrhein-Westfalen", "Rheinland-Pfalz", "Saarland", "Sachsen", "Sachsen-Anhalt", "Schleswig-Holstein", "Thüringen")
@@ -709,7 +708,7 @@ Laengengrad_Landeshauptstadt <- c(9.182945752807525, 11.575135845604134, 13.4027
 # Erzeuge das Data Frame
 Verteilerzentren <- data.frame(Bundesland, Landeshauptstadt, Breitengrad_Landeshauptstadt, Laengengrad_Landeshauptstadt)
 ```
-Diese Data Frame wird erstellt und nicht importiert das diese Daten in dem gegebenen Datensatz nicht vorhanden sind. Die Zuteilung der Landeshauptstädte an die Bundesländer ist unter Verwendung von Allgemeinwissen erfolgt. Die dazugehörigen Breiten- und Längengrade wurden, wie sie im Data Frame vorliegen, *Google Maps* entnommen.
+Dieses Data Frame wird erstellt und nicht importiert das diese Daten in dem gegebenen Datensatz nicht vorhanden sind. Die Zuteilung der Landeshauptstädte an die Bundesländer ist unter Verwendung von Allgemeinwissen erfolgt. Die dazugehörigen Breiten- und Längengrade wurden, wie sie im Data Frame vorliegen, *Google Maps* entnommen.
 Mit diesem Data Frame können den Fahrzeugen über das Bundesland ihrer Zulassung das jeweilige Verteilerzentrum zugeordnet werden. 
 ```{r warning=FALSE}
 # Fügt die Spalten aus Verteilerzentren dem Dataframe Fahrzeuge hinzu
