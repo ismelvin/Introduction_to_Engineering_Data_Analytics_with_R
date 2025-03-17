@@ -241,15 +241,15 @@ server <- function(input,
     Fahrzeug_Daten_Boxplot <- Fahrzeug_Daten %>%
       select(Typ, Dist_Teile, Dist_Komponenten, Dist_OEM_Vertrieb)
     
-    # Basierend auf dem Dropdown-Menü werden die summierte Distanzen der jeweiligen
+    # Basierend auf dem Dropdown-Menü werden die summierten Distanzen der jeweiligen
     # Strecke gemittelt
-    if (input$boxplot_dropdown == "Durchschnittliche Distanzen")
-    Fahrzeug_Daten_Boxplot <- Fahrzeug_Daten_Boxplot %>%
-      mutate(
-        Dist_Teile = Dist_Teile / 7,              # Es gibt 7 Einzelteilwerke
-        Dist_Komponenten = Dist_Komponenten / 2   # und 2 Komponentenwerke
-      )                                           # Nur ein OEM und Verteilerzentrum
-    
+    if (input$boxplot_dropdown == "Durchschnittliche Distanzen"){
+      Fahrzeug_Daten_Boxplot <- Fahrzeug_Daten_Boxplot %>%
+        mutate(
+          Dist_Teile = Dist_Teile / 7,              # Es gibt 7 Einzelteilwerke
+          Dist_Komponenten = Dist_Komponenten / 2   # und 2 Komponentenwerke
+        )                                           # Nur ein OEM und Verteilerzentrum
+      }
     # Dann wird anhand des Inputs festgestellt, welche Strecken betrachtet werden müssen
     plot_ebenen <- c()
     if("Einzelteilwerk zu Komponentenwerk" %in% input$ebenen){
