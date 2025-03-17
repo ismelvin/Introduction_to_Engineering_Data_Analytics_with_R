@@ -766,7 +766,7 @@ Fahrzeuge <- Fahrzeuge %>%
     select(-all_of(neue_spalten[c(2, 3, 4)]))
 ```
 Nach der endgültigen Erfassung aller Daten wird der finale Datensatz im Arbeitsordner als CSV-Datei mit dem Namen `Finaler_Datensatz_Gruppe_14` und Trennzeichen `;` gespeichert.
-```{r eval=FALSE, warning=FALSE}
+```{r message=FALSE, warning=FALSE}
 # Deklarierung des Pfades
 path_Finaler_Datensatz <- file.path(getwd(), "Finaler_Datensatz_Gruppe_14.csv")
 
@@ -782,12 +782,10 @@ str(Fahrzeuge, give.attr = FALSE)
 ## Auswertung
 
 ```{r warning=FALSE, message=FALSE}
-Fahrzeuge_Gesamtdistanz <- Fahrzeuge %>%
-  select(Typ, Dist_Gesamt)
-
-Fahrzeuge_Gesamtdistanz_Boxplot <- ggplot(Fahrzeuge_Gesamtdistanz, aes(x = Typ, y = Dist_Gesamt)) +
+Fahrzeuge_Gesamtdistanz_Boxplot <- Fahrzeuge %>%
+  ggplot(aes(x = Typ, y = Dist_Gesamt)) +
   geom_boxplot() +
-  labs(x = "Fahrzeugtyp", y = "Gesamtdistanz in der Logistik", title = "Gruppierter Boxplot")
+  labs(x = "Fahrzeugtyp", y = "Gesamtdistanz in der Logistik", title = "Boxplot der Gesamtdistanzen aller Fahrzeugteile in der Logistik")
 ```
 ```{r, echo=FALSE}
 Fahrzeuge_Gesamtdistanz_Boxplot
