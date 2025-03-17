@@ -34,77 +34,95 @@ ui <- fluidPage(
     "OEM1 Logistik- und Materialflussanalyse",
     img(src = "Logo.png", height = "50px")
     )),
-  sidebarLayout(
-    sidebarPanel( tags$style(".well {background-color:#7d828c;color: white;}"),
-      # Eingabefelder für ersten Tab
-      conditionalPanel(
-        condition = "input.tabs === 'tab1",
-        # Eingabefeld für Fahrzeug-ID
-        textInput("id", "Fahrzeug-ID", value = "", width = NULL, placeholder = "Fahrzeug-ID z.B.: 21-2-21-1434"),
-        #Auswahl ob alle Fahrzeugtypen oder einzelne Fahrzeugtypen bei der Analyse berücksichtigt werden
-        checkboxGroupInput("typ", 
-                           "Wähle Fahrzeugtypen", 
-                           choices = unique(Fahrzeug_Daten$Typ),
-                           selected = character(0)),
-        checkboxInput("select_all", "Alle auswählen", value = FALSE),
-        #Auswahl des Materialstroms (längster, kürzester oder Median)
-        checkboxGroupInput("stat", 
-                           "Anzeige der statistischen Materialströme", 
-                           choices = c("Längster Materialstrom", 
-                                       "Kürzester Materialstrom", 
-                                       "Median Materialstrom"),
-                           selected = "Längster Materialstrom"),
-        ),
-      
-      
-      #Auswahl der betrachteten Ebenen (für beide tabs sichtbar)
-      checkboxGroupInput("ebenen", 
-                         "Betrachtete Ebenen der Materialströme", 
-                         choices = c("Einzelteilwerk zu Komponentenwerk", 
-                                     "Komponentenwerk zu OEM", 
-                                     "OEM zu Verteilerzentrum"),
-                         selected = c("Einzelteilwerk zu Komponentenwerk", 
-                                      "Komponentenwerk zu OEM", 
-                                      "OEM zu Verteilerzentrum")),
+  
+  tabsetPanel(
+    id = "tabs",  # ID für Bedingung notwendig
+    tabPanel("Karte", value = "tab1", 
+             fluidRow(
+               column(3, 
+                      conditionalPanel(
+                        condition = "input.tabs == 'tab1'",
+                        wellPanel(tags$style(".well {background-color:#7d828c;color: white;}"),
+                          # Eingabefeld für Fahrzeug-ID
+                          textInput("id", "Fahrzeug-ID", value = "", width = NULL, placeholder = "Fahrzeug-ID z.B.: 21-2-21-1434"),
+                          #Auswahl ob alle Fahrzeugtypen oder einzelne Fahrzeugtypen bei der Analyse berücksichtigt werden
+                          checkboxGroupInput("typ", 
+                                             "Wähle Fahrzeugtypen", 
+                                             choices = unique(Fahrzeug_Daten$Typ),
+                                             selected = character(0)),
+                          checkboxInput("select_all", "Alle auswählen", value = FALSE),
+                          #Auswahl des Materialstroms (längster, kürzester oder Median)
+                          checkboxGroupInput("stat", 
+                                             "Anzeige der statistischen Materialströme", 
+                                             choices = c("Längster Materialstrom", 
+                                                         "Kürzester Materialstrom", 
+                                                         "Median Materialstrom"),
+                                             selected = "Längster Materialstrom"),
+                        )
+                      )
+               ),
+               column(9, h3("Karte der Materialströme"),
+                      leafletOutput("map", height = "600px"))
+             )
     ),
-    mainPanel(
-      tabsetPanel(id = "tabs",
-                  tabPanel("Karte",
-                           h3("Karte der Materialströme"),
-                           leafletOutput("map", height = "600px")
-                  ),
-                  tabPanel("Boxplot",
-                           h3("Vergleich der Materialströme nach Fahrzeugtyp"),
-                           selectInput("boxplot_dropdown", "Wähle eine Option:", choices = c("Summierte Distanzen", "Durchschnittliche Distanzen")),
-                           plotlyOutput("boxplot")
-                           
-                  ),
-                  tabPanel("Materialfluss",
-                           h3("Materialfluss-Diagramm"),
-                           plotlyOutput("sankeyplot")
-                  ),
-                  tabPanel("Tabelle",
-                           h3("Zugrundeliegenden Datensatz als Tabelle"),
-                           div(
-                             # Teilt die Checkbox-Gruppe in zwei Spalten auf
-                             style = "column-count: 2;",
-                             # Checkboxen zur Spaltenauswahl
-                             checkboxGroupInput("tabelle",
-                                                "Auswählbare Spalten des Datensatzes",
-                                                choices = colnames(Fahrzeug_Daten),
-                                                selected = c("ID_Fahrzeug",
-                                                             "ID_Fahrzeug_Werk_ORT",
-                                                             "ID_Schaltung_Werk_ORT",
-                                                             "ID_Motor_Werk_ORT",
-                                                             "Verteilerzentrum")
-                             )
-                           ),
-                           dataTableOutput("table")
-                  )
-      )
+    
+    tabPanel("Boxplot", value = "tab2", 
+             fluidRow(
+               column(3, 
+                      conditionalPanel(
+                        condition = "input.tabs == 'tab2'",
+                        wellPanel(
+                          #Auswahl der betrachteten Ebenen (für beide tabs sichtbar)
+                          checkboxGroupInput("ebenen", 
+                                             "Betrachtete Ebenen der Materialströme", 
+                                             choices = c("Einzelteilwerk zu Komponentenwerk", 
+                                                         "Komponentenwerk zu OEM", 
+                                                         "OEM zu Verteilerzentrum"),
+                                             selected = c("Einzelteilwerk zu Komponentenwerk", 
+                                                          "Komponentenwerk zu OEM", 
+                                                          "OEM zu Verteilerzentrum")),
+                          selectInput("boxplot_dropdown", "Wähle eine Option:", choices = c("Summierte Distanzen", "Durchschnittliche Distanzen")),
+                        )
+                      )
+               ),
+               column(9, h3("Vergleich der Materialströme nach Fahrzeugtyp"),
+                      plotlyOutput("boxplot"))
+             )
+    ),
+    
+    tabPanel("Materialfluss", value = "tab3", 
+             h3("Materialfluss-Diagramm"),
+             plotlyOutput("sankeyplot")),
+    tabPanel("Tabelle", value = "tab4",
+             fluidRow(
+               column(3, 
+                      conditionalPanel(
+                        condition = "input.tabs == 'tab4'",
+                        wellPanel(
+                          #Auswahl der betrachteten Ebenen (für beide tabs sichtbar)
+                          div(
+                            # Teilt die Checkbox-Gruppe in zwei Spalten auf
+                            style = "column-count: 2;",
+                            # Checkboxen zur Spaltenauswahl
+                            checkboxGroupInput("tabelle",
+                                               "Auswählbare Spalten des Datensatzes",
+                                               choices = colnames(Fahrzeug_Daten),
+                                               selected = c("ID_Fahrzeug",
+                                                            "ID_Fahrzeug_Werk_ORT",
+                                                            "ID_Schaltung_Werk_ORT",
+                                                            "ID_Motor_Werk_ORT",
+                                                            "Verteilerzentrum")
+                                               )
+                                             )
+                        )
+                      )
+               ),
+               column(9, h3("Zugrundeliegenden Datensatz als Tabelle"),
+                      dataTableOutput("table"))
+              )
+             )
     )
   )
-)
 
 server <- function(input,
                    output,
