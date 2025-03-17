@@ -113,8 +113,7 @@ ui <- fluidPage(
                                                             "ID_Motor_Werk_ORT",
                                                             "Verteilerzentrum")
                                                )
-                                             ),
-                          selectInput("boxplot_dropdown", "Wähle eine Option:", choices = c("Summierte Distanzen", "Durchschnittliche Distanzen")),
+                                             )
                         )
                       )
                ),
