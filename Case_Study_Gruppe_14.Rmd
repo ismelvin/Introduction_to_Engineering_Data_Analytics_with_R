@@ -1,7 +1,7 @@
 ---
 title: "Case_Study_Gruppe_14"
-author: "Jordan Cedric Burdack, Leon Fruithof, Yannic Gil Paeck, Gani Ipek, Diyap Büyükasik"
-date: "2025-01-31"
+author: "Jordan Cedric Burdack, Diyap Büyükasik, Leon Fruithof, Gani Ipek, Yannic Gil Paeck"
+date: "2025-03-17"
 output: 
   html_document:
     toc: true
@@ -780,29 +780,37 @@ str(Fahrzeuge, give.attr = FALSE)
 
 
 ## Auswertung
+Zu Beginn der Auswertung findet eine grobe Betrachtung des längstens Produktionsweges, um den Worst-Case als Einführung der Analyse vorzustellen. Werden alle Fahrzeugtypen betrachtet, verläuft der längste Weg, der ein Fahrzeug während der Produktion zurücklegt, folgendermaßen: Die Bestandteile der Motorkomponente werden von *Augsburg* und *Heidelberg* nach *Berlin* geliefert. Die Bestandteile der Schaltungskomponente werden von *Hildesheim*, *Grimma* und *Klotzsche* nach *Trunkelsberg* geliefert. Die Motor- und Schaltungskomponente werden anschließend nach *Bonn* transportiert und das Fahrzeug von dort aus zum Verteilerzentrum in *Dresden*. Alle diese Strecken in der Summe ergeben sich zu:
+```{r warning = FALSE}
+#jiblets <- Fahrzeuge %>%
+#  filter(max(Dist_Gesamt == Dist_Gesamt)) %>%
+#  pull(ID_Fahrzeug)
+#max(Fahrzeuge$Dist_Gesamt), ID_Fahrzeug
+#print(jiblets)
+```
+Solche Ausreißer gibt es viele, wie man aus folgendem Boxplot erkennt, der die Gesamtdistanzen aller Fahrzeugteile in der Logistik aufgeteilt nach Fahrzeugtyp aufführt.
 
 ```{r warning=FALSE, message=FALSE}
 Fahrzeuge_Gesamtdistanz_Boxplot <- Fahrzeuge %>%
   ggplot(aes(x = Typ, y = Dist_Gesamt)) +
   geom_boxplot() +
-  labs(x = "Fahrzeugtyp", y = "Gesamtdistanz in der Logistik", title = "Boxplot der Gesamtdistanzen aller Fahrzeugteile in der Logistik")
+  labs(x = "Fahrzeugtyp", y = "Gesamtdistanz", title = "Boxplot der Gesamtdistanzen aller Fahrzeugteile in der Logistik")
 ```
 ```{r, echo=FALSE}
 Fahrzeuge_Gesamtdistanz_Boxplot
 ```
 
+Die genaue Anzahl der Ausreißer, also solcher Fahrzeuge, deren Gesamttransportdistanz oberhalb der oberen Schranke liegt, ist *hier erfolgt Berechnung; ich denke allerdings nicht mehr, dass das sinnvoll ist*. Demzufolge ist eine nähere Untersuchung dieser übermäßig langen Transportwege unbedingt von Vorteil.
 
-Zu Beginn der Auswertung findet eine grobe Betrachtung des längstens Produktionsweges um den Worst-Case als Einführung der Analyse vorzustellen. Werden alle Fahrzeugtypen betrachtet verläuft der längste Wege welchen ein Fahrzeug während der Produktions abläuft wie folgt: Die Bestandteile der Motorkomponente werden von *Augsburg* und *Heidelberg* nach *Berlin* geliefert. Die Bestandteile der Schaltungskomponente werden von *Hildesheim*, *Grimma* und *Klotzsche* nach *Trunkelsberg* geliefert. Die Motor- und Schaltungskomponente wird anschließend nach *Bonn* transportiert und das Fahrzeug von dort aus zum Verteilerzentrum in *Dresden*. Werden nun alle diese Strecken aufaddiert ergibt sich für die längste Stecke im betrachten Datensatz folgende Distanz welche zurückgelegt wird:
-```{r warning = FALSE}
-max(Fahrzeuge$Dist_Gesamt)
-```
-Dabei handelt es sich um ungefähr 4575 Km welche bei der Produktion diese Fahrzeuges zurückgelegt werden. Dieser Wert ist deutlich größer als der Durchschnittliche Weg welchen ein Fahrzeug im verlauf der Produktion zurücklegen muss. Genau genommen ist der längste Weg fast doppelt solang wie der durchschnittliche Produktionsweg und etwa vier mal solang wie der kürzeste Produktionsweg welcher etwa 1153 Km beträgt. Diese Werte lassen sich aus folgender Zusammenfassung der Spalte `Dist_Gesamt` ablesen. 
-```{r warning = FALSE}
-summary(Fahrzeuge$Dist_Gesamt)
-```
-Ein Grund warum dieser Produktionsweg diese Länge erreicht hat lässt sich erkennen wenn der Weg auf einer Karte betrachtet wird.
+<!--
+Dabei handelt es sich um ungefähr 4575 Km welche bei der Produktion diese Fahrzeuges zurückgelegt werden. Dieser Wert ist deutlich größer als der Durchschnittliche Weg welchen ein Fahrzeug im verlauf der Produktion zurücklegen muss. Genau genommen ist der längste Weg fast doppelt solang wie der durchschnittliche Produktionsweg und etwa vier mal solang wie der kürzeste Produktionsweg welcher etwa 1153 Km beträgt. Diese Werte lassen sich aus folgender Zusammenfassung der Spalte `Dist_Gesamt` ablesen.-->
+
+Kehrt man zu dem Maximalfall zurück und führt man seinen insgesamten Transportweg auf die Karte auf.
+<!--Grund warum dieser Produktionsweg diese Länge erreicht hat lässt sich erkennen wenn der Weg auf einer Karte betrachtet wird. -->
 ![Längste Produktionsweg aller Fahrzeugtypen](./Additional_Files/Karte_longestWAy_all_types.png)
-Dabei lässt sich erkenne das viele Teilwege von enormer Länge durchlaufen werden. Ein Beispiel dafür ist das der Motor in Berlin also im nordöstlichen Teil Deutschlands zusammengebaut wird, wobei der Motor selbst in den Westen Deutschlands transponiert werden musste und die alle Komponenten aus dem Südwesten Deutschlands geliefert wurden. Dabei ist das Motorwerk in Berlin, das am weitesten Entfernteste Tier1-Motor-Werk welches für den Bau der Motoren zu Verfügung steht. Jedes andere der vier Motorwerke welche für Fahrzeuge welche in 2015 hergestellt wurden, hätten einen kürzeren Transportweg gehabt. Alternativ hätten auch Tier1-Werke in der näher an Berlin einen kürzeren Produktionsweg erzeugt. Jetzt besteht potentiell allerdings die Möglichkeit das die passenden Motoren, welche in Fahrzeugen des Typ 12 verbaut sind, der einzige Fahrzeugtyp welcher in Bonn produziert wird, nur in Berlin hergestellt werden könnten. Wird allerdings das in der App erstellte Materialflussdiagramm für die Fahrzeuge, welche in 2015 produziert werden, betrachtet wird auffällig das entweder jeder Motortyp in jedem Fahrzeugtyp verbaut werden kann oder das jedes Tier1-Motor_Werk jeden Motor herstellen kann. Dies folgt aus der Tatsache das jedes Tier1-Motor-Werk an jedes OEM-Fahrzeug-Werk liefert.
+Und schon lässt sich die Ursache erkennen. Es ist nämlich so, dass viele Teilwege von enormer Länge durchlaufen werden, wenn es ein näheres Alternativziel gibt. *Der Satz ist gut; es müssen entsprechend seinem Sinn Änderungen in dem Text unten vorgenommen werden*
+
+Ein Beispiel dafür ist, dass der Motor in Berlin, d. h. im nordöstlichen Teil Deutschlands, zusammengebaut wird, wobei der Motor selbst in den Westen Deutschlands transportiert werden musste und die alle Komponenten aus dem Südwesten Deutschlands geliefert wurden. Dabei ist das Motorwerk in Berlin, das am weitesten Entfernteste Tier1-Motor-Werk welches für den Bau der Motoren zu Verfügung steht. Jedes andere der vier Motorwerke welche für Fahrzeuge welche in 2015 hergestellt wurden, hätten einen kürzeren Transportweg gehabt. Alternativ hätten auch Tier1-Werke in der näher an Berlin einen kürzeren Produktionsweg erzeugt. Jetzt besteht potentiell allerdings die Möglichkeit das die passenden Motoren, welche in Fahrzeugen des Typ 12 verbaut sind, der einzige Fahrzeugtyp welcher in Bonn produziert wird, nur in Berlin hergestellt werden könnten. Wird allerdings das in der App erstellte Materialflussdiagramm für die Fahrzeuge, welche in 2015 produziert werden, betrachtet wird auffällig das entweder jeder Motortyp in jedem Fahrzeugtyp verbaut werden kann oder das jedes Tier1-Motor_Werk jeden Motor herstellen kann. Dies folgt aus der Tatsache das jedes Tier1-Motor-Werk an jedes OEM-Fahrzeug-Werk liefert.
 ![Materialfluss in der App für Fahrzeuge welche in 2015 produziert wurden](./Additional_Files/Materialfluss.png)
 
 Aus demselben Diagramm lassen sich im Kontext mehr Informationen ablesen. Darunter auch, dass jedes Werk, welches ein Teil produziert, zu jedem Werk liefert, in welchem das Teil verwendet werden kann. Dies erzeugt allerdings sehr lange Transportwege, welches vor allem bei der Länge der Transportwege der Komponentenbestandteile auffällig wird. Dies lässt sich auch in diesem Barplot-Diagramm erkennen.
