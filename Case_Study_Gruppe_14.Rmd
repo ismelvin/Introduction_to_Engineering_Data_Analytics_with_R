@@ -719,7 +719,7 @@ Damit befinden sich nun alle Standorte der Werke und der Verteilerzentren für j
 Als vorletzter Schritt werden die Distanzen von den Tier2-Werken, in denen die Komponentenbestandteile hergestellt werden, zu den Tier1-Werken, in denen die Komponenten aus diesen zusammengestellt werden, die Distanz von den Tier1-Werken zu den OEM-Werken, in denen die Fahrzeuge aus diesen zusammengebaut werden, und die Distanz von den OEM-Werken zu den Verteilerzentren berechnet.
 ```{r warning=FALSE}
 Fahrzeuge <- Fahrzeuge %>%
-  # Fügt folgende Spalten dem Data Frame Fahrzeuge hinzu
+  # Fügt folgende summierte Distanzspalten dem Data Frame Fahrzeuge hinzu. Da distHaversine() Distanzen in Metern ausgibt, werden diese zu Kilometern umgerechnet
   mutate(
     # Berechnet die Distanz von den Einzelteilwerken zum Komponentenwerk
     Dist_Teile = rowSums(cbind(
@@ -738,7 +738,7 @@ Fahrzeuge <- Fahrzeuge %>%
                     cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad)),
       distHaversine(cbind(T3_Schaltung_Werk_Laengengrad, T3_Schaltung_Werk_Breitengrad),
                     cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad))
-    )),
+    )) / 1000,
     
     # Berechnet die Distanz von dem Komponentenwerk zum OEM-Werk
     Dist_Komponenten = rowSums(cbind(
@@ -746,11 +746,13 @@ Fahrzeuge <- Fahrzeuge %>%
                     cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad)),
       distHaversine(cbind(ID_Schaltung_Werk_Laengengrad, ID_Schaltung_Werk_Breitengrad),
                     cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad))
-    )),
+    )) / 1000,
     
     # Berechnet die Distanz von dem OEM-Werk zum Verteilerzentrum
-    Dist_OEM_Vertrieb = distHaversine(cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad),
-                                      cbind(Laengengrad_Verteilerzentrum, Breitengrad_Verteilerzentrum)),
+    Dist_OEM_Vertrieb = distHaversine(
+        cbind(ID_Fahrzeug_Werk_Laengengrad, ID_Fahrzeug_Werk_Breitengrad),
+        cbind(Laengengrad_Verteilerzentrum, Breitengrad_Verteilerzentrum)
+      ) / 1000,
     # Berechnet die Gesamtdistanz
     Dist_Gesamt = rowSums(cbind(Dist_Teile, Dist_Komponenten, Dist_OEM_Vertrieb))
   )
@@ -764,20 +766,37 @@ Fahrzeuge <- Fahrzeuge %>%
     select(-all_of(neue_spalten[c(2, 3, 4)]))
 ```
 Nach der endgültigen Erfassung aller Daten wird der finale Datensatz im Arbeitsordner als CSV-Datei mit dem Namen `Finaler_Datensatz_Gruppe_14` und Trennzeichen `;` gespeichert.
-```{r eval=FALSE, warning=FALSE}
+```{r message=FALSE, warning=FALSE}
 # Deklarierung des Pfades
 path_Finaler_Datensatz <- file.path(getwd(), "Finaler_Datensatz_Gruppe_14.csv")
 
 # Transkription des Data Frames in eine CSV-Datei
 write_delim(Fahrzeuge, path_Finaler_Datensatz, delim = ";")
 ```
+Die endgültige Tabelle hat dann folgende Struktur:
+```{r warning=FALSE, message=FALSE}
+str(Fahrzeuge, give.attr = FALSE)
+```
+
 
 ## Auswertung
+
+```{r warning=FALSE, message=FALSE}
+Fahrzeuge_Gesamtdistanz_Boxplot <- Fahrzeuge %>%
+  ggplot(aes(x = Typ, y = Dist_Gesamt)) +
+  geom_boxplot() +
+  labs(x = "Fahrzeugtyp", y = "Gesamtdistanz in der Logistik", title = "Boxplot der Gesamtdistanzen aller Fahrzeugteile in der Logistik")
+```
+```{r, echo=FALSE}
+Fahrzeuge_Gesamtdistanz_Boxplot
+```
+
+
 Zu Beginn der Auswertung findet eine grobe Betrachtung des längstens Produktionsweges um den Worst-Case als Einführung der Analyse vorzustellen. Werden alle Fahrzeugtypen betrachtet verläuft der längste Wege welchen ein Fahrzeug während der Produktions abläuft wie folgt: Die Bestandteile der Motorkomponente werden von *Augsburg* und *Heidelberg* nach *Berlin* geliefert. Die Bestandteile der Schaltungskomponente werden von *Hildesheim*, *Grimma* und *Klotzsche* nach *Trunkelsberg* geliefert. Die Motor- und Schaltungskomponente wird anschließend nach *Bonn* transportiert und das Fahrzeug von dort aus zum Verteilerzentrum in *Dresden*. Werden nun alle diese Strecken aufaddiert ergibt sich für die längste Stecke im betrachten Datensatz folgende Distanz welche zurückgelegt wird:
 ```{r warning = FALSE}
 max(Fahrzeuge$Dist_Gesamt)
 ```
-Dabei handelt es sich um ungefähr 4575 Km welche bei der Produktion diese Fahrzeuges zurückgelegt werden kann. Dieser Wert ist deutlich größer als der Durchschnittliche Weg welchen ein Fahrzeug im verlauf der Produktion zurücklegen muss. Genau genommen ist der längste Weg fast doppelt solang wie der durchschnittliche Produktionsweg und etwa vier mal solang wie der kürzeste Produktionsweg welcher etwa 1153 Km beträgt. Diese Werte lassen sich aus folgender Zusammenfassung der Spalte `Dist_Gesamt` ablesen. 
+Dabei handelt es sich um ungefähr 4575 Km welche bei der Produktion diese Fahrzeuges zurückgelegt werden. Dieser Wert ist deutlich größer als der Durchschnittliche Weg welchen ein Fahrzeug im verlauf der Produktion zurücklegen muss. Genau genommen ist der längste Weg fast doppelt solang wie der durchschnittliche Produktionsweg und etwa vier mal solang wie der kürzeste Produktionsweg welcher etwa 1153 Km beträgt. Diese Werte lassen sich aus folgender Zusammenfassung der Spalte `Dist_Gesamt` ablesen. 
 ```{r warning = FALSE}
 summary(Fahrzeuge$Dist_Gesamt)
 ```
@@ -785,9 +804,11 @@ Ein Grund warum dieser Produktionsweg diese Länge erreicht hat lässt sich erke
 ![Längste Produktionsweg aller Fahrzeugtypen](./Additional_Files/Karte_longestWAy_all_types.png)
 Dabei lässt sich erkenne das viele Teilwege von enormer Länge durchlaufen werden. Ein Beispiel dafür ist das der Motor in Berlin also im nordöstlichen Teil Deutschlands zusammengebaut wird, wobei der Motor selbst in den Westen Deutschlands transponiert werden musste und die alle Komponenten aus dem Südwesten Deutschlands geliefert wurden. Dabei ist das Motorwerk in Berlin, das am weitesten Entfernteste Tier1-Motor-Werk welches für den Bau der Motoren zu Verfügung steht. Jedes andere der vier Motorwerke welche für Fahrzeuge welche in 2015 hergestellt wurden, hätten einen kürzeren Transportweg gehabt. Alternativ hätten auch Tier1-Werke in der näher an Berlin einen kürzeren Produktionsweg erzeugt. Jetzt besteht potentiell allerdings die Möglichkeit das die passenden Motoren, welche in Fahrzeugen des Typ 12 verbaut sind, der einzige Fahrzeugtyp welcher in Bonn produziert wird, nur in Berlin hergestellt werden könnten. Wird allerdings das in der App erstellte Materialflussdiagramm für die Fahrzeuge, welche in 2015 produziert werden, betrachtet wird auffällig das entweder jeder Motortyp in jedem Fahrzeugtyp verbaut werden kann oder das jedes Tier1-Motor_Werk jeden Motor herstellen kann. Dies folgt aus der Tatsache das jedes Tier1-Motor-Werk an jedes OEM-Fahrzeug-Werk liefert.
 ![Materialfluss in der App für Fahrzeuge welche in 2015 produziert wurden](./Additional_Files/Materialfluss.png)
-Aus dem selben Diagramm lassen sich im Kontext mehr Informationen ablesen. Darunter auch das jedes Werk welches ein Teil produziert zu jedem Werk liefert in welchem das Teil verwendet werden kann. Dies erzeugt allerdings sehr lange Transportwege, welches vor allem bei der Länge der Transportwege der Komponentenbestandteile auffällig wird. Dies lässt sich auch in diesem Barplot-Diagramm erkennen.
+
+Aus demselben Diagramm lassen sich im Kontext mehr Informationen ablesen. Darunter auch, dass jedes Werk, welches ein Teil produziert, zu jedem Werk liefert, in welchem das Teil verwendet werden kann. Dies erzeugt allerdings sehr lange Transportwege, welches vor allem bei der Länge der Transportwege der Komponentenbestandteile auffällig wird. Dies lässt sich auch in diesem Barplot-Diagramm erkennen.
 ![Barplot für die transportdistanzen](./Additional_Files/Barplot.png)
-Es ist daher eine Idee die Produktionskette in eine Form umstrukturieren, sodass die Tier2-Werke nur die nächst liegenden Tier1-Werke beliefern und nicht alle möglichen Tier1-Werke. Damit würden die längsten Transportwege eingespart werden ohne das es einen Verlust in der Produktionskraft entsteht. Ein Beispiel dafür ist das Tier2-Werk für Motorbestandteile in Brandenburg an der Havel. Wie sich im Diagramm erkennen lässt produziert diese Werk vergleichsweise nur sehr wenige Teile. Es wäre daher aus Sicht der Nachhaltigkeit, aber auch aus Sicht der Transportkosten Sinnvoll, das dieses Werk nur nach Berlin liefert. Dafür müssten dann weniger Bestandteile aus einem Werk wie Augsburg geliefert werden, welche dann mehr zum nächste gelegenen Werk in München liefern könnte. Diese Umstrukturierung würde die Firma erheblich nachhaltiger machen und vermutlich auch einiges an Transportkosten einsparen. Zudem lässt sich aus dem Diagramm erkennen das eine Umverlegung der Produktionskraft eine sinnvolle Maßnahme darstellt. Das Tier1-Motor-Werk welches die meisten Motoren produziert befindet sich in Berlin, also im mittleren Nordosten Deutschlands. Diese Motoren werden von dort aus in die OEM-Werke in Regensburg, Göttingen, Nürnberg und Bonn geliefert. Diese befinden sich alle im Westen und Süden Deutschlands. Gerade aufgrund der Tatsache das sich die meisten der OEM-Werke am kürzesten von Leipzig und München erreichen lassen wäre ein Fokussierung der Motorproduktion auf diese zwei Standorte sinnvoll. Allgemein entstehen einige längere Transportwege für die Motoren durch die Tatsache das sich drei von vier Tier1-Motor-Werken in  Ostdeutschland befinden, während sich alle OEM-Werke in West- oder Süddeutschland befinden.
+
+Es ist daher eine Idee, die Produktionskette in eine Form umzustrukturieren, sodass die Tier2-Werke nur die nächstliegenden Tier1-Werke beliefern und nicht alle möglichen Tier1-Werke. Damit würden die längsten Transportwege eingespart werden, ohne dass ein Verlust in der Produktionskraft entsteht. Ein Beispiel dafür ist das Tier2-Werk für Motorbestandteile in Brandenburg an der Havel. Wie sich im Diagramm erkennen lässt produziert dieses Werk vergleichsweise nur sehr wenige Teile. Es wäre daher aus Sicht der Nachhaltigkeit, aber auch aus Sicht der Transportkosten sinnvoll, dass dieses Werk nur nach Berlin liefert. Dafür müssten dann weniger Bestandteile aus einem Werk wie Augsburg geliefert werden, welche dann mehr zum nächste gelegenen Werk in München liefern könnte. Diese Umstrukturierung würde die Firma erheblich nachhaltiger machen und vermutlich auch einiges an Transportkosten einsparen. Zudem lässt sich aus dem Diagramm erkennen das eine Umverlegung der Produktionskraft eine sinnvolle Maßnahme darstellt. Das Tier1-Motor-Werk welches die meisten Motoren produziert befindet sich in Berlin, also im mittleren Nordosten Deutschlands. Diese Motoren werden von dort aus in die OEM-Werke in Regensburg, Göttingen, Nürnberg und Bonn geliefert. Diese befinden sich alle im Westen und Süden Deutschlands. Gerade aufgrund der Tatsache das sich die meisten der OEM-Werke am kürzesten von Leipzig und München erreichen lassen wäre ein Fokussierung der Motorproduktion auf diese zwei Standorte sinnvoll. Allgemein entstehen einige längere Transportwege für die Motoren durch die Tatsache das sich drei von vier Tier1-Motor-Werken in  Ostdeutschland befinden, während sich alle OEM-Werke in West- oder Süddeutschland befinden.
 
 Ein ähnliches Problem ergibt sich auch bei der Betrachtung der Schaltungs-Werke. Die beiden Hauptstandorte, also die Standorte mit der stärksten Produktionskraft, für die Schaltungsproduktion befinden in einer deutlich besseren Lage. Diese befinden sich in Schweinfurt und Frankfurt am Main Diese und damit ziemlich mittig zwischen den OEM-Werken. Dies ist im Vergleich zu den Tier1-Motor-Werken ein guter Standort ist um die Abweichung zwischen Transportwegen zu minimieren und extrem Lage Transportwege zu vermeiden. Auch die anderen vier Tier1-Schaltungs-Werke besitzen eine gute Lage, da diese sich alle in relativer Nähe zu den OEM-Werken befinden. Es wäre allerdings eine sinnvolle Umstellung wenn diese ausschließlich die naheliegenden OEM-Werke in Regensburg und Göttingen bedienen, da deren Bedarf nicht groß erscheint. Zudem sind die Schaltungs-Werke ebenfalls von dem Problem betroffen das alle Tier2-Werke an alle Tier1-Werke liefern. Wie bei den Motor-Werken wäre es eine sinnvolle Maßnahme, dass die Tier2-Werke nur an die nächsten Tier1-Werke liefert um lange Produktionswege zu reduzieren. Ein komplettes Entfernen aller langen Produktionswege wird vermutlich nicht erreichbar sein, da manche Werke dafür zu wenig Produktion haben sodass alle Tier1-Werke nur von den nahe liegenden Tier2-Werke bedient werden können. 
 ![Materialflussplot in der App für Fahrzeuge welche in 2015 produziert wurden](./Additional_Files/Materialfluss_2.png)
