@@ -75,7 +75,9 @@ ui <- fluidPage(
                   ),
                   tabPanel("Boxplot",
                            h3("Vergleich der Materialströme nach Fahrzeugtyp"),
+                           selectInput("boxplot_dropdown", "Wähle eine Option:", choices = c("Summierte Distanzen", "Durchschnittliche Distanzen")),
                            plotlyOutput("boxplot")
+                           
                   ),
                   tabPanel("Materialfluss",
                            h3("Materialfluss-Diagramm"),
@@ -237,7 +239,20 @@ server <- function(input,
   
   #Erstellen des Boxplots
   output$boxplot <- renderPlotly({
+    # Es werden die notwendigen Spalten von Fahrzeug_Daten ausgesucht
+    Fahrzeug_Daten_Boxplot <- Fahrzeug_Daten %>%
+      select(Typ, Dist_Teile, Dist_Komponenten, Dist_OEM_Vertrieb)
     
+    # Basierend auf dem Dropdown-Menü werden die summierte Distanzen der jeweiligen
+    # Strecke gemittelt
+    if (input$boxplot_dropdown == "Durchschnittliche Distanzen")
+    Fahrzeug_Daten_Boxplot <- Fahrzeug_Daten_Boxplot %>%
+      mutate(
+        Dist_Teile = Dist_Teile / 7,              # Es gibt 7 Einzelteilwerke
+        Dist_Komponenten = Dist_Komponenten / 2   # und 2 Komponentenwerke
+      )                                           # Nur ein OEM und Verteilerzentrum
+    
+    # Dann wird anhand des Inputs festgestellt, welche Strecken betrachtet werden müssen
     plot_ebenen <- c()
     if("Einzelteilwerk zu Komponentenwerk" %in% input$ebenen){
       plot_ebenen <- c(plot_ebenen, "Dist_Teile")
@@ -253,7 +268,7 @@ server <- function(input,
       return(ggplot() + theme_void() + ggtitle("Keine Ebenen ausgewählt"))
     }
     
-    plot_data  <- Fahrzeug_Daten %>%
+    plot_data  <- Fahrzeug_Daten_Boxplot %>%
       select(Typ, all_of(plot_ebenen)) %>%
       pivot_longer(cols = all_of(plot_ebenen), names_to = "Ebene", values_to = "Distanz") 
     
@@ -345,7 +360,7 @@ server <- function(input,
     fig <- plot_ly(
       # Definiere das es ein Sankey-Plot ist
       type = "sankey",
-      # Orientiere es horiental damit das Diagramm leichter zu lesen ist
+      # Orientiere es horizontal damit das Diagramm leichter zu lesen ist
       orientation = "h",
       
       # Definiere alle Knoten (Werke) im Diagramm
@@ -357,7 +372,7 @@ server <- function(input,
         # Definiere die oben erstellten Positionen
         x = x_pos,
         y = y_pos,
-        # Definiere den mindest Abstand zwischen den Knoten
+        # Definiere den Mindestabstand zwischen den Knoten
         pad = 10,
         # Definiere die Breite der Knoten
         thickness = 5,
