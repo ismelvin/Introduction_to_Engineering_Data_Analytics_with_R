@@ -97,12 +97,10 @@ ui <- fluidPage(
                                                              "ID_Schaltung_Werk_ORT",
                                                              "ID_Motor_Werk_ORT",
                                                              "Verteilerzentrum")
-                               
                              )
                            ),
                            dataTableOutput("table")
                   )
-        
       )
     )
   )
@@ -306,7 +304,7 @@ server <- function(input,
       Fahrzeug_Daten$ID_Fahrzeug_Werk_ORT, Fahrzeug_Daten$ID_Fahrzeug_Werk_ORT
     )
 
-    # Erstelle zwei Vektoren, welche jeweils jeden Wert von der jeweil betrachteten Listen exakt einmal beinhaltet
+    # Erstelle zwei Vektoren, welche jeweils jeden Wert von der jeweils betrachteten Listen exakt einmal beinhaltet
     unique_output <- unique(unlist(Werke_Output))
     unique_input <-unique(unlist(Werke_Input))
     
@@ -422,7 +420,7 @@ server <- function(input,
     selected_cols <- Fahrzeug_Daten[, input$tabelle, drop = FALSE]
 
     
-    # Suchfunktion ist deaktiviert da die App sonst crashed
+    # Suchfunktion ist deaktiviert da die sich App sonst aufhängt
     datatable(selected_cols, options = list(searching = FALSE))
   })
     
