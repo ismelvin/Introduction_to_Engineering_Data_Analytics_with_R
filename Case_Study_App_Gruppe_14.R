@@ -110,7 +110,8 @@ ui <- fluidPage(
                                                         "ID_Fahrzeug_Werk_ORT",
                                                         "ID_Schaltung_Werk_ORT",
                                                         "ID_Motor_Werk_ORT",
-                                                        "Verteilerzentrum")
+                                                        "Verteilerzentrum",
+                                                        "Dist_Gesamt")
                                            )
                           )
                ),
