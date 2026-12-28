@@ -1,6 +1,8 @@
+## *Below is the original README of the case study. The datasets in the folders `Data` and `Erstellte_Daten` as well as the file `Finaler_Datensatz_Gruppe_14.csv` have been omitted due to size (large Excel files).*
+
 # Case Study
 
-## Instalations und andere nützliche Links
+## Installations und andere nützliche Links
 - R: https://cran.r-project.org/
 - RStudio: https://posit.co/download/rstudio-desktop/
 - Tidy-Verse Styleguide: http://style.tidyverse.org/
